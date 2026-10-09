@@ -1,19 +1,15 @@
 // App entry. Loaded before Alpine (document order), so it registers on alpine:init.
 import { detectLanguage, saveLanguage, loadDictionaries, translate } from "./i18n.js";
 import { registerIcons } from "./icons.js";
-import { registerSegmented } from "./segmented.js";
 import { createThemeStore } from "./theme.js";
-import { registerHome } from "./home.js";
-import { registerMeeting } from "./meeting.js";
-import { registerSettings } from "./settings.js";
-import { registerSetup } from "./setup.js";
-import { registerUpdates } from "./updates.js";
+import { createEngineStore } from "./engine.js";
+import { registerDesk } from "./desk.js";
+import { VERSION } from "./version.js";
 
 document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
 
   registerIcons(Alpine);
-  registerSegmented(Alpine);
 
   Alpine.store("i18n", {
     lang: "en",
@@ -33,33 +29,20 @@ document.addEventListener("alpine:init", () => {
   });
 
   Alpine.store("theme", createThemeStore());
+  Alpine.store("engine", createEngineStore());
 
   // $t('key', {var: 1}) in templates; reactive to language changes.
   Alpine.magic("t", () => (key, vars) => Alpine.store("i18n").t(key, vars));
 
-  // Which screen is showing: '#/m/<id>' opens a meeting, anything else is Home.
-  const routeFromHash = () => (location.hash.match(/^#\/m\/([\w-]+)$/) || [])[1] || null;
-  Alpine.store("route", { id: routeFromHash() });
-  window.addEventListener("hashchange", () => { Alpine.store("route").id = routeFromHash(); });
-
-  registerSetup(Alpine);
-  registerUpdates(Alpine);
-  registerHome(Alpine);
-  registerMeeting(Alpine);
-  registerSettings(Alpine);
+  registerDesk(Alpine);
 
   // '#settings' opens the settings modal on the last-used tab (General by default); '#settings/<tab>' opens that tab.
-  // The old /setup and /about pages redirect here, and the older section names still work (checks -> Setup).
-  // Closing the modal puts the route that was showing before it back.
+  // Closing the modal puts the hash that was showing before it back.
   const SETTINGS_HASH = /^#settings(?:\/([\w-]+))?$/;
-  const TAB_IDS = ["general", "transcription", "speakers", "summary", "setup", "updates", "about"];
-  const TAB_ALIASES = { checks: "setup", engine: "transcription", device: "transcription", defaults: "general", interface: "general" };
-  const TAB_KEY = "noterecall.settings.tab";
+  const TAB_IDS = ["general", "engine", "about"];
+  const TAB_KEY = "docsnap.settings.tab";
 
-  const normaliseTab = (name) => {
-    const id = TAB_ALIASES[name] || name;
-    return TAB_IDS.includes(id) ? id : null;
-  };
+  const normaliseTab = (name) => (TAB_IDS.includes(name) ? name : null);
   const rememberedTab = () => {
     try { return normaliseTab(sessionStorage.getItem(TAB_KEY)); } catch (e) { return null; }
   };
@@ -68,6 +51,7 @@ document.addEventListener("alpine:init", () => {
     modalOpen: false,
     tab: "general",
     tabIds: TAB_IDS,
+    version: VERSION,
     _before: "",          // the hash that was showing when the modal opened
 
     init() {
@@ -83,7 +67,7 @@ document.addEventListener("alpine:init", () => {
         }
       };
       window.addEventListener("hashchange", fromHash);
-      this.$nextTick(() => fromHash());   // refs and the settings component exist by then
+      this.$nextTick(() => fromHash());
     },
 
     openModal(tab = null, { fromHash = false } = {}) {
@@ -92,7 +76,6 @@ document.addEventListener("alpine:init", () => {
         if (!fromHash) this._before = location.hash;
         this.modalOpen = true;
         if (!this.$refs.modal.open) this.$refs.modal.showModal();
-        window.dispatchEvent(new CustomEvent("settings-open", { detail: { tab: wanted } }));
       }
       this.selectTab(wanted, { focus: false });
       this.$nextTick(() => {
@@ -106,13 +89,12 @@ document.addEventListener("alpine:init", () => {
       else this.onModalClosed();
     },
 
-    // The dialog closed (Esc, close button, backdrop): restore the earlier route and give focus back to the gear.
+    // The dialog closed (Esc, close button, backdrop): restore the earlier hash and give focus back to the gear.
     onModalClosed() {
       if (!this.modalOpen) return;
       this.modalOpen = false;
       if (SETTINGS_HASH.test(location.hash)) {
         history.replaceState(null, "", location.pathname + location.search + (SETTINGS_HASH.test(this._before) ? "" : this._before));
-        Alpine.store("route").id = routeFromHash();
       }
       this.$nextTick(() => this.$refs.gear.focus());
     },
@@ -125,7 +107,6 @@ document.addEventListener("alpine:init", () => {
     selectTab(id, { focus = false } = {}) {
       const next = normaliseTab(id) || "general";
       this.tab = next;
-      window.dispatchEvent(new CustomEvent("settings-tab", { detail: { tab: next } }));
       try { sessionStorage.setItem(TAB_KEY, next); } catch (e) { /* storage blocked: the tab is just not remembered */ }
       if (this.modalOpen && location.hash !== "#settings/" + next) {
         history.replaceState(null, "", location.pathname + location.search + "#settings/" + next);

@@ -3,7 +3,7 @@ const cache = new Map();
 
 function load(name) {
   if (!cache.has(name)) {
-    cache.set(name, fetch(`/static/icons/${name}.svg`)
+    cache.set(name, fetch(new URL(`../icons/${name}.svg`, import.meta.url))
       .then((res) => { if (!res.ok) throw new Error(`Missing icon: ${name}`); return res.text(); })
       .then((text) => {
         const svg = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;

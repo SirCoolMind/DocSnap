@@ -1,17 +1,24 @@
 # Normalise line endings so the repo works on Windows and Linux.
 * text=auto eol=lf
 
-# Shell scripts MUST stay LF. With CRLF the shebang becomes
-# "#!/usr/bin/env bash\r" and Linux fails with "bad interpreter".
-*.sh text eol=lf
-
-# Batch files only run on Windows and want CRLF.
+# Batch files only run on Windows and need CRLF: with LF, cmd can lose track of labels.
 *.bat text eol=crlf
 
-# Binary-ish things git shouldn't touch or try to diff.
-*.onnx  binary
-*.wav   binary
-*.mp3   binary
-*.m4a   binary
-*.aac   binary
-*.png   binary
+# Third-party files stay byte-for-byte as published.
+static/vendor/** -text
+
+# Binary files git shouldn't touch or try to diff.
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.webp   binary
+*.gif    binary
+*.bmp    binary
+*.pdf    binary
+*.wasm   binary
+*.gz     binary
+*.woff2  binary
+*.ttf    binary
+*.bcmap  binary
+*.pfb    binary
+*.icc    binary

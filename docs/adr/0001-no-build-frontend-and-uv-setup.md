@@ -1,7 +1,10 @@
 # 1. No-build frontend with Alpine.js, and uv-based one-step setup
 
-- Status: accepted
+- Status: accepted; parts 2 to 4 superseded by [ADR 0002](0002-static-site-with-in-browser-ocr.md)
 - Date: 2026-10-03
+
+Written for NoteRecall, the meeting transcriber DocSnap was copied from. Part 1 (the no-build
+frontend) still applies to DocSnap; the Python setup in parts 2 to 4 was removed with the server.
 
 ## Context
 

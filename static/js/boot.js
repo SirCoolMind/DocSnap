@@ -2,7 +2,7 @@
 // With no override, tokens.css follows the OS via prefers-color-scheme.
 (function () {
   try {
-    var theme = localStorage.getItem("noterecall.theme");
+    var theme = localStorage.getItem("docsnap.theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   } catch (e) { /* storage blocked: follow the OS */ }
 })();

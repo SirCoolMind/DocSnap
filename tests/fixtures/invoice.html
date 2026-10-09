@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Synthetic two-page invoice for OCR and PDF checks. Invented company and amounts; tools/make-fixtures.mjs prints it to PDF. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { margin: 0; font: 11pt/1.45 Arial, Helvetica, sans-serif; color: #111; }
+  h1 { font-size: 20pt; margin: 0 0 4pt; }
+  .meta { display: flex; justify-content: space-between; margin: 12pt 0 18pt; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 5pt 4pt; border-bottom: 1px solid #999; }
+  td.n, th.n { text-align: right; }
+  .page2 { break-before: page; }
+  p { max-width: 150mm; }
+</style>
+</head>
+<body>
+  <h1>Invoice INV-2026-0418</h1>
+  <div>Teknik Rapi Sdn. Bhd. · Lot 7, Jalan Teknologi, 47810 Petaling Jaya</div>
+  <div class="meta"><span>Billed to: Syarikat Contoh Bhd.</span><span>Date: 9 October 2026</span></div>
+  <table>
+    <thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead>
+    <tbody>
+      <tr><td>Network cable Cat6, 5 m</td><td class="n">12</td><td class="n">18.00</td><td class="n">216.00</td></tr>
+      <tr><td>Wall socket, double</td><td class="n">6</td><td class="n">24.50</td><td class="n">147.00</td></tr>
+      <tr><td>Installation, per point</td><td class="n">6</td><td class="n">45.00</td><td class="n">270.00</td></tr>
+      <tr><td>Router configuration</td><td class="n">1</td><td class="n">120.00</td><td class="n">120.00</td></tr>
+      <tr><td>Subtotal</td><td></td><td></td><td class="n">753.00</td></tr>
+      <tr><td>Total due (MYR)</td><td></td><td></td><td class="n">753.00</td></tr>
+    </tbody>
+  </table>
+  <div class="page2">
+    <h1>Terms</h1>
+    <p>Payment is due within thirty days of the invoice date. Please quote the invoice number with your payment so that it can be matched quickly.</p>
+    <p>Bayaran perlu dibuat dalam tempoh tiga puluh hari dari tarikh invois. Sila nyatakan nombor invois bersama bayaran anda.</p>
+  </div>
+</body>
+</html>

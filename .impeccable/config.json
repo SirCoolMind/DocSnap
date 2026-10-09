@@ -4,22 +4,13 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
-        "rule": "pulsing-dot",
-        "value": "*",
-        "files": [
-          "static/index.html"
-        ],
-        "createdAt": "2026-10-04T07:48:20.944Z",
-        "reason": "Claude triage: the On Air lamp shows only while a job is genuinely processing (live data, DESIGN.md On Air rule); pulse stops under reduced motion"
-      },
-      {
         "rule": "repeating-stripes-gradient",
         "value": "*",
         "files": [
           "static/**/*"
         ],
         "createdAt": "2026-10-04T07:48:21.188Z",
-        "reason": "Claude triage: animated stripes are the documented 'processing' status form (DESIGN.md Status-By-Form rule, direction contract), not decoration"
+        "reason": "Claude triage: drifting stripes are the documented reading status form (DESIGN.md Status-By-Form Rule): the Reading pill and the progress bar, only while work is happening; they stop under reduced motion"
       },
       {
         "rule": "monotonous-spacing",
@@ -46,7 +37,7 @@
           "docs/idea-to-ship-guide.html"
         ],
         "createdAt": "2026-10-04T09:44:28.715Z",
-        "reason": "Claude: standalone developer guide in docs/, not NoteRecall app UI; DESIGN.md governs static/ only"
+        "reason": "Claude: standalone developer guide in docs/, not DocSnap app UI; DESIGN.md governs static/ only"
       },
       {
         "rule": "design-system-color",
@@ -55,7 +46,7 @@
           "docs/idea-to-ship-guide.html"
         ],
         "createdAt": "2026-10-04T09:44:28.888Z",
-        "reason": "Claude: standalone developer guide in docs/, not NoteRecall app UI; DESIGN.md governs static/ only"
+        "reason": "Claude: standalone developer guide in docs/, not DocSnap app UI; DESIGN.md governs static/ only"
       },
       {
         "rule": "design-system-font-size",
@@ -64,7 +55,7 @@
           "docs/idea-to-ship-guide.html"
         ],
         "createdAt": "2026-10-04T09:44:29.066Z",
-        "reason": "Claude: standalone developer guide in docs/, not NoteRecall app UI; DESIGN.md governs static/ only"
+        "reason": "Claude: standalone developer guide in docs/, not DocSnap app UI; DESIGN.md governs static/ only"
       },
       {
         "rule": "design-system-radius",
@@ -73,7 +64,7 @@
           "docs/idea-to-ship-guide.html"
         ],
         "createdAt": "2026-10-04T09:44:29.232Z",
-        "reason": "Claude: standalone developer guide in docs/, not NoteRecall app UI; DESIGN.md governs static/ only"
+        "reason": "Claude: standalone developer guide in docs/, not DocSnap app UI; DESIGN.md governs static/ only"
       },
       {
         "rule": "cramped-padding",
@@ -83,6 +74,33 @@
         ],
         "createdAt": "2026-10-04T09:45:14.659Z",
         "reason": "Claude: .lane-scroll wrapper's grid cells carry 12px padding each; detector misreads the wrapper"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-10-08T23:28:06.974Z",
+        "reason": "Claude: <img> src is bound at runtime by Alpine (:src to a page blob URL); no static src exists by design"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "tests/fixtures/receipt.html"
+        ],
+        "createdAt": "2026-10-08T23:35:46.937Z",
+        "reason": "Claude: synthetic OCR test fixture imitating a thermal-printer receipt; not app UI, DESIGN.md governs static/ only"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "static/css/desk.css"
+        ],
+        "createdAt": "2026-10-08T23:54:53.322Z",
+        "reason": "Claude: reading-tab (.rtab) underline indicator; .rtab has border-radius:0, not a rounded card (same pattern as the settings .tab in app.css)"
       }
     ]
   }

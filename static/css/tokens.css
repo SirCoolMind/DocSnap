@@ -1,4 +1,4 @@
-/* NoteRecall design tokens: the single source for colour, type, space and motion.
+/* DocSnap design tokens: the single source for colour, type, space and motion.
    Every page links this file first. Components use these variables, never raw values.
    Theme follows the OS (prefers-color-scheme); [data-theme] on <html> overrides it. */
 
@@ -14,17 +14,16 @@
 
   /* ---- type ---- */
   --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
-  --font-slot: "Barlow Semi Condensed", "Arial Narrow", "Segoe UI", sans-serif; /* times, slot labels, headings */
+  --font-slot: "Barlow Semi Condensed", "Arial Narrow", "Segoe UI", sans-serif; /* labels, numbers, headings */
   --font-code: "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace;      /* shell commands and paths only */
 
   --fs-meta: 0.875rem;        /* 14px, the floor: nothing smaller anywhere */
   --fs-small: 0.9375rem;      /* 15px, secondary lines */
   --fs-body: 1.0625rem;       /* 17px, UI body */
-  --fs-transcript: 1.125rem;  /* 18px, transcript text */
+  --fs-transcript: 1.125rem;  /* 18px, text read from a document */
   --fs-heading: 1.375rem;     /* 22px, section headings */
-  --fs-title: 1.875rem;       /* 30px, page and meeting titles */
-  --fs-time: 2.25rem;         /* 36px, schedule times (slot face, tabular) */
-  --fs-display: 2.75rem;      /* 44px, the home drop slot headline */
+  --fs-title: 1.875rem;       /* 30px, document titles */
+  --fs-display: 2.75rem;      /* 44px, the drop plate headline */
 
   --lh-tight: 1.15;
   --lh-body: 1.55;
@@ -34,11 +33,12 @@
   /* ---- space (4px base) ---- */
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
-  --page-max: 1200px;
+  --page-max: 1200px;         /* the intake screen */
+  --desk-max: 1680px;         /* the proofing desk: tray + two sheets side by side */
   --masthead-h: 64px;
   --target: 44px;             /* minimum height of anything clickable */
 
-  /* ---- shape: listings are square-cut; only controls soften ---- */
+  /* ---- shape: sheets are square-cut; only controls soften ---- */
   --r-slot: 3px;
   --r-control: 6px;
   --r-panel: 8px;
@@ -54,13 +54,13 @@
 
   /* ---- colour: light (default) ---- */
   --paper: #f4f5f7;           /* page ground */
-  --sheet: #ffffff;           /* work surfaces: schedule, transcript, settings modal */
-  --rule: #d3d8e2;            /* hairlines and slot outlines */
+  --sheet: #ffffff;           /* work surfaces: tray, sheets, settings modal */
+  --rule: #d3d8e2;            /* hairlines and sheet outlines */
   --rule-strong: #aeb7c8;
   --ink: #111a2e;             /* primary text */
   --ink-2: #4a5670;           /* secondary text */
 
-  --masthead: #12306b;        /* broadcast navy shell */
+  --masthead: #12306b;        /* navy shell */
   --on-masthead: #ffffff;
   --on-masthead-2: #c3cfeb;
 
@@ -68,20 +68,17 @@
   --on-action: #ffffff;
   --action-hover: #1b3f86;
 
-  --on-air: #c81e24;          /* playhead, live lamp; also failure (with icon + struck form) */
+  --on-air: #c81e24;          /* failure and destructive actions only (always with an icon or struck form) */
   --on-air-soft: #fbe6e6;
-  --next: #8a5a00;            /* queued / waiting (text) */
-  --next-fill: #f2b632;       /* queued slot outline and lamp */
-  --processing: #12306b;      /* processing stripes */
+  --next: #8a5a00;            /* waiting (text) */
+  --next-fill: #f2b632;       /* waiting outline; the doubt marker on words to check */
+  --processing: #12306b;      /* reading stripes; the linked-word highlight */
   --processing-soft: #dfe6f5;
 
   --focus: #f2b632;           /* focus ring, visible on navy and paper */
   --selection: #c9d6f2;
-  --hit: #fff1c2;             /* search-hit highlight */
-
-  /* speakers: text-safe on --sheet and --paper (>= 4.5:1) */
-  --spk-0: #1f5fd1; --spk-1: #0b7a5c; --spk-2: #a34a06; --spk-3: #a8238f;
-  --spk-4: #0b6f86; --spk-5: #6a3bd0; --spk-6: #b93a0a; --spk-7: #4b7a0c;
+  --hit: #fff1c2;             /* doubtful-word highlight in the text */
+  --scan-ground: #ffffff;     /* behind page images in both themes: transparent screenshots stay legible */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -94,8 +91,6 @@
     --next: #f2b632; --next-fill: #f2b632;
     --processing: #79a7ff; --processing-soft: #18305e;
     --focus: #f2b632; --selection: #2a4a8a; --hit: #4a3c0e;
-    --spk-0: #79a7ff; --spk-1: #3fd0a4; --spk-2: #f0a840; --spk-3: #f080dc;
-    --spk-4: #5ccfe0; --spk-5: #b79bff; --spk-6: #ff8f66; --spk-7: #a8d860;
     --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45); --shadow-modal: 0 4px 10px rgb(0 0 0 / 0.55);
   }
 }
@@ -108,8 +103,6 @@
   --next: #f2b632; --next-fill: #f2b632;
   --processing: #79a7ff; --processing-soft: #18305e;
   --focus: #f2b632; --selection: #2a4a8a; --hit: #4a3c0e;
-  --spk-0: #79a7ff; --spk-1: #3fd0a4; --spk-2: #f0a840; --spk-3: #f080dc;
-  --spk-4: #5ccfe0; --spk-5: #b79bff; --spk-6: #ff8f66; --spk-7: #a8d860;
   --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.45); --shadow-modal: 0 4px 10px rgb(0 0 0 / 0.55);
 }
 

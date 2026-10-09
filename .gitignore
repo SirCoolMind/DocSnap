@@ -1,46 +1,25 @@
-# ---- secrets -------------------------------------------------------------
-# Holds the Gemini API key in plain text. NEVER commit this.
-# Copy config.example.json -> config.json and fill it in locally.
-/config.json
-config.json.bak
-config.json.tmp
-
-# ---- meeting data --------------------------------------------------------
-# Real recordings, transcripts and summaries. Private by definition, and the
-# audio is far too big for git (GitHub rejects files over 100 MB).
-data/
-*.wav
-*.mp3
-*.m4a
-*.aac
-*.ogg
-*.mp4
-*.flac
-!static/**/*.wav
+# ---- documents -----------------------------------------------------------
+# Real receipts, IDs and scans are private by definition. Test with the
+# synthetic files in tests/fixtures/ only; drop anything real somewhere else.
+/samples/
+/private/
 
 # ---- models --------------------------------------------------------------
-# ~3.5 GB of downloaded weights. start.sh / the Setup page fetch these.
-models/
+# The Enhanced engine's model is downloaded by the browser at runtime from
+# Hugging Face; it never belongs in git (and is far over GitHub's 100 MB limit).
 *.onnx
-*.bin
-*.ct2
+*.onnx_data
 
-# ---- python --------------------------------------------------------------
-.venv/
-venv/
-env/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
+# ---- tooling -------------------------------------------------------------
+# Only tools/make-fixtures.mjs needs packages (Playwright), installed --no-save.
+node_modules/
+package-lock.json
+# Screenshots and logs from Playwright MCP sessions.
+.playwright-mcp/
 
 # ---- runtime -------------------------------------------------------------
 *.log
-server.log
 *.tmp
-meta.json.tmp
 
 # ---- editors / OS --------------------------------------------------------
 .vscode/
@@ -54,3 +33,4 @@ Desktop.ini
 .impeccable/live/*
 !.impeccable/live/config.json
 .impeccable/config.local.json
+/test-file-receipt

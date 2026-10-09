@@ -8,48 +8,83 @@ web
 
 ## Users
 
-One user: the owner, running NoteRecall on their own machine. They record their own meetings, held in Bahasa Melayu, English, or a mix of both (bahasa rojak, switching language mid-sentence), and use the app afterwards to get an accurate, speaker-labelled record of what was said. Their jobs: review what was said, find a moment again, check who said it, and take away a summary or an export.
+Anyone in Malaysia who has a document on paper or in a picture and needs its text: a receipt to
+claim, an IC or licence to copy details from, a screenshot of a table, a scanned letter or invoice.
+They write in Bahasa Melayu, English or both. Most aren't technical. Many are wary of uploading an
+ID or a bank slip to an unknown website, and they're right to be. Their jobs: get the text out,
+check it against the original, fix what's wrong, and take it away (copy, `.txt`, or `.csv` for a
+spreadsheet).
 
 ## Product Purpose
 
-NoteRecall turns long meeting recordings (1–2 hours) into accurate, speaker-labelled transcripts with summaries, running locally by default. It succeeds when the transcript says exactly what was said, in the language it was said in, with the right speaker on each line, and the user can move between audio and text without friction.
+DocSnap reads the text, and simple tables, from photos, scans, screenshots and PDFs, entirely
+inside the browser tab. It succeeds when the user trusts the result enough to paste it somewhere:
+the text matches the paper, the rows and columns hold together, and every doubtful word was easy
+to spot and fix before copying.
 
 ## Positioning
 
-It is built for Malay/English code-switched speech and holds accuracy over convenience: it uses Whisper `large-v3` because smaller models silently *translate* rojak speech instead of transcribing it. It is local-first: audio never leaves the machine unless the user opts into the Gemini cloud engine. In cloud mode, timing is rebuilt locally from voice activity detection, because Gemini's own timestamps are unreliable.
+Private by construction rather than by promise. There is no server to upload to: the OCR engine
+runs in the page, and the files never leave the tab. It is built for Malay as well as English
+(Tesseract `msa` + `eng`), and for the layout of receipts and invoices: items paired with prices,
+columns kept as columns. It is honest about uncertainty. Words the engine doubts are marked, the
+original sits beside the reading, and pointing at a word finds it on the other side.
 
 ## Operating Context
 
-- Runs as a local web app at `http://localhost:8756` (FastAPI backend, static HTML pages in `static/`). It can also be self-hosted behind nginx, but the app has no login of its own.
-- One page at `/`: the Home schedule with the drop slot and readiness panel, the meeting view (`#/m/<id>`), and the Settings drawer (engine, defaults, setup checks with one-click install, about). `/setup` and `/about` redirect into the drawer.
-- Typical session: upload a recording → wait for processing (live status and progress) → review the transcript with the speaker-ribbon player synced to it → rename speakers → read the summary → export.
-- Processing a 1-hour meeting takes ~13 min on GPU and ~24 min on CPU, so waiting for a job to finish is a real part of using it.
+- A static site (ADR 0002): `static/` served from GitHub Pages or any static host. Locally,
+  `node tools/serve.mjs` serves it at `http://localhost:8757`. It has no backend, account or
+  analytics.
+- One page. The empty screen is the drop plate. With documents, it becomes the proofing desk: a
+  tray of documents on the left, and the open document as two sheets, the Original (page image with
+  word boxes) and the Reading (Text or Table). Settings is a modal (General, Engine, About) reached
+  from the gear or `#settings/<tab>`.
+- A typical session: drop or paste a few files → each is read in turn (Standard takes seconds a
+  page) → check the doubtful words against the original → edit if needed → copy or download →
+  close the tab.
+- The Enhanced engine (Florence-2) is opt-in: a 387 MB one-time download from Hugging Face and
+  jsDelivr, WebGPU with `shader-f16` required.
 
 ## Capabilities and Constraints
 
-- Upload mp3/wav/m4a/mp4/ogg; transcribe with Whisper `large-v3` (GPU or CPU); diarization with editable speaker names that apply everywhere; force Malay or English per upload, or auto-detect it; set the speaker count, or re-detect speakers afterwards; re-transcribe without re-uploading; search within a transcript; summary tab (key points, topics, speaking-time split; AI summary through Ollama when installed); export `.txt` / `.md` / `.srt`.
-- **Local-first and private.** Audio stays on the machine by default. The cloud engine stays opt-in, and the UI must keep saying plainly that it uploads audio to Google.
-- **Works offline.** No CDN fonts, scripts, or other remote assets; everything is served locally.
-- **Bilingual UI (Bahasa Melayu + English).** The interface itself must be available in both languages, not just the transcripts. Built: `static/i18n/en.json` and `ms.json`.
-- No build step: plain HTML/CSS/ES modules with vendored Alpine.js, served by FastAPI (ADR 0001).
-- Destructive actions are real: deleting a meeting permanently removes its folder (audio, transcript, summary).
-- Terminology: "meeting", "transcript", "speaker", "summary", "engine" (local / Gemini), "re-transcribe", "re-detect speakers".
+- Input: PNG, JPEG, WebP, GIF, BMP and PDF, by drop, file picker or clipboard paste. HEIC is
+  rejected with a note on how to save as JPEG. Photos are turned upright from EXIF and capped at
+  4000 px; PDF pages are drawn at about 250 dpi.
+- PDFs with a text layer are read from that layer (no OCR). Scanned pages go through the engine.
+- Output: plain text with tabs between cells and blank lines between blocks; a table as `.csv`
+  (UTF-8 with BOM for Excel, formula injection defused); copy to clipboard; manual edits per page,
+  with undo.
+- **Private.** Documents exist only in tab memory. `localStorage` holds only language, theme and
+  engine choice; the reading engines sit in the browser's caches so they start quickly. A tab with
+  documents asks before closing.
+- **Works offline once loaded** for the Standard engine: everything it needs is vendored, with no
+  CDN. Only the opt-in Enhanced download reaches other hosts, and the UI names them.
+- **Bilingual UI** (Bahasa Melayu + English): `static/i18n/en.json` and `ms.json`.
+- No build step (ADR 0001 part 1, ADR 0002).
+- Terminology: "document", "page", "original", "reading", "text", "table", "doubtful word",
+  "engine" (Standard / Enhanced), "read again".
 
 ## Brand Commitments
 
-- Name: **NoteRecall** (formerly the working title "Meeting Transcriber").
-- Voice: plain, direct, and honest about tradeoffs, as in the README: measured numbers, explicit warnings, no hype.
+- Name: **DocSnap**.
+- Voice: plain, direct, honest about limits. Say what the engine can't do (no confidence from
+  Enhanced, mostly-English training, HEIC unsupported) rather than hiding it. No hype.
 
 ## Evidence on Hand
 
-- Measured model comparison and timestamp-accuracy figures in `README.md` and `docs/summary.md` (e.g. cloud timestamps went from ~401 s median error to ~1.8 s once timing was rebuilt locally).
-- Real meeting data lives in `data/<meeting-id>/`. It is private and must never be used as public sample content.
-- No testimonials, users, or press. Don't invent any.
+- Synthetic fixtures in `tests/fixtures/` (an invented Malaysian receipt and invoice) with
+  measured results in `tests/README.md` (e.g. about 95% average confidence on the clean receipt
+  scan). Never use a real person's document as sample content.
+- No testimonials, users or press. Don't invent any.
 
 ## Product Principles
 
-1. **What was said, exactly.** Transcript fidelity, including language and speaker, outranks speed and polish.
-2. **Private by default.** Anything that sends data off the machine is opt-in, clearly labelled, and reversible.
-3. **Audio and text are one record.** Moving between listening and reading should feel instant and stay in sync.
-4. **Honest about the machine.** Show real progress, real requirements, and real tradeoffs; never hide a slow step or a failure.
-5. **Both languages are first-class.** Malay and English are equal in transcripts and in the interface.
+1. **The document never leaves.** No upload, no storage, no tracking. Anything that touches the
+   network (the Enhanced download) is opt-in and names its hosts.
+2. **Show the original.** The reading is always checkable against the page it came from, word by
+   word.
+3. **Flag doubt, don't hide it.** Uncertain words are marked; confidence is reported; an engine
+   that can't score itself says so.
+4. **Keep the shape.** Rows stay rows and columns stay columns, so a receipt still reads as a
+   receipt when pasted.
+5. **Both languages are first-class**, in the interface and in what it can read.

@@ -1,438 +1,204 @@
-# NoteRecall
+# DocSnap
 
-Turn a meeting recording into a written transcript that says **who said what**,
-plus a short summary. Built for meetings in **Bahasa Melayu, English, or both
-mixed together** (bahasa rojak).
+Get the text out of a photo of a receipt, a scanned ID, a screenshot or a PDF, right in your
+browser. DocSnap reads **English and Bahasa Melayu**, keeps rows and columns together, and turns
+simple tables into a spreadsheet file.
 
-- **Private by default.** Everything runs on your own computer. Your recordings
-  are not uploaded anywhere unless you choose the optional Google Gemini engine.
-- **Free.** No account, no subscription.
-- **Simple.** Drop a recording in, wait, download the transcript.
+- **Private.** Your files are never uploaded. The reading happens inside the browser tab, and
+  closing the tab clears everything.
+- **Nothing to install.** Open the page and drop a file in.
+- **Checkable.** The original sits beside what was read, and the words the reader is unsure of
+  are marked so you can fix them before you copy.
 
-Project page: <https://github.com/SirCoolMind/NoteRecall>
+Open it: <https://sircoolmind.github.io/DocSnap/>
 
-Current version: **0.1.0** — see what changed in the [changelog](CHANGELOG.md). Your version is also shown in the app under **Settings (gear icon) → About**.
+Current version: **0.1.0**. See what changed in the [changelog](CHANGELOG.md).
 
 ---
 
 ## Contents
 
-1. [What you need](#1-what-you-need)
-2. [Download NoteRecall](#2-download-noterecall)
-3. [Start it](#3-start-it)
-4. [Use it](#4-use-it)
-5. [Start it again later, or stop it](#5-start-it-again-later-or-stop-it)
-6. [Update to a newer version](#6-update-to-a-newer-version)
-7. [Something went wrong?](#7-something-went-wrong)
-8. [Remove NoteRecall](#8-remove-noterecall)
-9. [Advanced: host it on a Linux server](#9-advanced-host-it-on-a-linux-server)
-10. [For the curious: how it works](#10-for-the-curious-how-it-works)
+1. [Use it](#1-use-it)
+2. [The two engines](#2-the-two-engines)
+3. [What it reads well, and what it doesn't](#3-what-it-reads-well-and-what-it-doesnt)
+4. [Privacy](#4-privacy)
+5. [Run it yourself](#5-run-it-yourself)
+6. [For developers](#6-for-developers)
 
 ---
 
-## 1. What you need
-
-| | |
-|---|---|
-| **Computer** | Windows 10 or 11, macOS, or Linux (e.g. Ubuntu) |
-| **Free disk space** | About **6 GB** (the speech model alone is ~3 GB) |
-| **Internet** | Only for the first start, to download the parts it needs |
-| **Graphics card** | **Not needed.** An NVIDIA card makes it about twice as fast |
-
-You do **not** need to install Python or anything else first. NoteRecall
-installs what it needs on its first start.
-
----
-
-## 2. Download NoteRecall
-
-Pick **one** of the two ways below. If you are not sure, use **Way A**.
-
-Both ways can **update from inside the app** later (see
-[step 6](#6-update-to-a-newer-version)). Git is faster and more reliable, so we
-recommend it; the ZIP needs nothing extra to download.
-
-### Way A — Download with Git (recommended)
-
-Git is a free tool that downloads the project and keeps it up to date. You only
-paste a few lines.
-
-**Windows** — open **Command Prompt** (press the Windows key, type `cmd`, press
-Enter) and paste these lines one at a time:
-
-```bat
-winget install -e --id Git.Git
-```
-
-Close Command Prompt and open it again (so it finds Git), then:
-
-```bat
-cd %USERPROFILE%\Documents
-```
-
-```bat
-git clone https://github.com/SirCoolMind/NoteRecall.git
-```
-
-**macOS** — open **Terminal** (press Cmd + Space, type `Terminal`, press Enter).
-If macOS asks to install "command line developer tools", click **Install** and
-wait for it to finish. Then:
-
-```bash
-cd ~/Documents
-```
-
-```bash
-git clone https://github.com/SirCoolMind/NoteRecall.git
-```
-
-**Linux (Ubuntu / Debian)** — open **Terminal** (Ctrl + Alt + T):
-
-```bash
-sudo apt install -y git curl
-```
-
-```bash
-cd ~/Documents
-```
-
-```bash
-git clone https://github.com/SirCoolMind/NoteRecall.git
-```
-
-You now have a folder called **`NoteRecall`** inside your Documents folder.
-
-### Way B — Download as a ZIP
-
-No extra tools needed. If you install Git later, the first in-app update
-connects the folder to GitHub by itself, so later updates are quick.
-
-1. Open <https://github.com/SirCoolMind/NoteRecall> in your browser.
-2. Click the green **`<> Code`** button, then **Download ZIP**.
-3. Find the file `NoteRecall-main.zip` (usually in your **Downloads** folder).
-4. Unzip it:
-   - **Windows:** right-click the ZIP → **Extract All…** → **Extract**.
-   - **macOS:** double-click the ZIP.
-   - **Linux:** right-click → **Extract Here**.
-5. You now have a folder called **`NoteRecall-main`**. Move it somewhere you
-   will remember, for example your **Documents** folder.
-
----
-
-## 3. Start it
-
-The first start downloads about 1–3 GB, so it can take **10–30 minutes**
-depending on your internet. Leave the window open. Later starts take a few
-seconds.
-
-### Windows
-
-1. Open the NoteRecall folder (`NoteRecall` for Way A, `NoteRecall-main` for Way B).
-2. Double-click **`start.bat`**.
-3. If a blue **"Windows protected your PC"** box appears, click **More info**
-   → **Run anyway**. (This appears because the file was downloaded from the
-   internet.)
-4. A black window opens and shows progress (`[1/4]` … `[4/4]`). When it is
-   ready, your browser opens NoteRecall at <http://127.0.0.1:8756>.
-
-**Keep the black window open** while you use NoteRecall. Closing it stops the app.
-
-### macOS and Linux
-
-Open **Terminal** and paste these two lines (change the folder name if yours
-is different):
-
-```bash
-cd ~/Documents/NoteRecall
-```
-
-```bash
-bash start.sh
-```
-
-If you used Way B (ZIP), the folder is `~/Documents/NoteRecall-main` instead:
-
-```bash
-cd ~/Documents/NoteRecall-main
-```
-
-When it is ready, your browser opens NoteRecall at <http://127.0.0.1:8756>.
-If it doesn't open by itself, copy that address into your browser.
-
-**Keep the Terminal window open** while you use NoteRecall.
-
-### Finish setup inside the app
-
-If anything is still missing, the Home screen shows a **Set up everything**
-button above the upload area. Click it once and it installs the rest by itself,
-showing progress for each item. You can also see this list anytime under
-**Settings (gear icon) → Setup**.
-
----
-
-## 4. Use it
-
-1. **Drop your recording** on the big blue box, or click **Choose a recording**.
-   mp3, wav, m4a, mp4 and ogg all work. 1–2 hour meetings are fine.
-2. Optional: before dropping, pick the **Language** (Auto / BM / EN) and
-   **Speakers** (how many people talked). Setting the real number of speakers
-   gives much better results than Auto.
-3. **Wait.** The list shows each stage and roughly how long is left. You can
-   rename the meeting while it works. Expect about 25 minutes per hour of
-   recording on a normal computer (about 13 with an NVIDIA graphics card).
-4. **Open it** with the eye button when it shows **Ready**. Click a line to
-   jump the audio there, click a speaker's name to rename them
-   ("Speaker 1" → "Puan Aisyah").
-5. **Download** the transcript as `.txt`, `.md` (with summary) or `.srt`
-   (subtitles).
-
-If the speakers look wrong (for example 40 speakers in a meeting of 5 people),
-open the meeting and use **Re-detect with a fixed number**. It only redoes the
-speaker labels, so it is quick.
-
----
-
-## 5. Start it again later, or stop it
-
-- **Start:** do the same as in [step 3](#3-start-it) — double-click
-  `start.bat` (Windows) or run `bash start.sh` in the NoteRecall folder
-  (macOS / Linux). It skips the downloads and opens in a few seconds.
-- **Stop:** close the black window / Terminal window, or click inside it and
-  press **Ctrl + C**.
-- **Bookmark** <http://127.0.0.1:8756> in your browser. The bookmark only works
-  while NoteRecall is running.
-
----
-
-## 6. Update to a newer version
-
-NoteRecall can update itself. Your meetings, settings and downloaded models are
-kept. Works the same for both ways of downloading.
-
-1. Click the **gear icon** (top right) to open **Settings**, then the
-   **Updates** tab.
-2. Click **Check for updates**. It says either **You're up to date** or which
-   version is available, with a short list of what's new.
-3. Click **Update now**. It shows each step, then **restarts itself** and the
-   page reloads in the new version. This takes a minute or two.
-
-NoteRecall also checks quietly about once a day. When a new version is out, a
-small **Update available** note appears at the top of the screen; click it to
-open the Updates tab. The version you have is shown under
-**Settings → About** and at the top of the Updates tab.
-
-The update waits if a recording is still being processed. If you have changed
-NoteRecall's own files on this computer, it tells you so instead of
-overwriting them.
-
-If the page doesn't come back after a few minutes, close the NoteRecall window
-and start it again with `start.bat` (Windows) or `bash start.sh` (macOS /
-Linux).
-
-### Updating by hand (if the in-app update doesn't work)
-
-Your meetings live in the **`data`** folder and your settings in
-**`config.json`**, both inside the NoteRecall folder.
-
-**If you used Way A (Git):** stop NoteRecall, then in Command Prompt /
-Terminal:
-
-Windows:
-
-```bat
-cd %USERPROFILE%\Documents\NoteRecall
-```
-
-macOS / Linux:
-
-```bash
-cd ~/Documents/NoteRecall
-```
-
-Then (all systems):
-
-```bash
-git pull
-```
-
-Start NoteRecall again as usual. Your `data` folder and `config.json` are not
-touched by `git pull`.
-
-**If you used Way B (ZIP):**
-
-1. Stop NoteRecall (close its window).
-2. Download the new ZIP and unzip it, as in [step 2](#way-b--download-as-a-zip).
-3. From your **old** NoteRecall folder, copy the **`data`** folder, the
-   **`models`** folder and the **`config.json`** file into the **new** folder.
-4. Start NoteRecall from the new folder. When everything looks right, delete
-   the old folder.
-
----
-
-## 7. Something went wrong?
-
-| What you see | What to do |
-|---|---|
-| **"Windows protected your PC"** | Click **More info → Run anyway**. |
-| The black window closes immediately | Open Command Prompt, paste `cd /d "C:\path\to\NoteRecall-main"` (your real folder path — you can drag the folder into the window to paste its path), press Enter, then type `start.bat` and press Enter. The window now stays open so you can read the error. |
-| `bash: start.sh: No such file or directory` | You're in the wrong folder. Run `cd` to the folder that contains `start.sh` (see [step 3](#macos-and-linux)). Typing `ls` shows the files in the current folder. |
-| `curl: command not found` (Linux) | Run `sudo apt install -y curl`, then start again. |
-| Browser says **"This site can't be reached"** | NoteRecall isn't running yet, or its window was closed. Start it again and wait for `[4/4] Starting NoteRecall`. |
-| Download stopped halfway on first start | Just start again. It continues from where it stopped. |
-| Port **8756 already in use** | NoteRecall is probably already running in another window. Use that one, or close it first. |
-| It is very slow | That's normal without an NVIDIA graphics card: about 25 minutes per hour of audio. You can keep using the computer, and you can close the browser tab — the work continues as long as the black/Terminal window is open. |
-| Too many speakers detected | Open the meeting → **Re-detect with a fixed number** and choose how many people actually spoke. |
-
-Still stuck? Open an issue at
-<https://github.com/SirCoolMind/NoteRecall/issues> and paste the last lines from
-the black/Terminal window.
-
----
-
-## 8. Remove NoteRecall
-
-1. Stop NoteRecall.
-2. Delete the NoteRecall folder. **This also deletes your meetings** (they live
-   in its `data` folder) — copy that folder somewhere first if you want to keep
-   them.
-3. Optional, to free ~3 GB more: delete the speech-model cache:
-   - **Windows:** `C:\Users\<your name>\.cache\huggingface`
-   - **macOS / Linux:** `~/.cache/huggingface` (a hidden folder in your home
-     folder; in Finder press Cmd + Shift + . to show hidden folders)
-4. Optional: remove the uv tool that NoteRecall installed —
-   Windows: `C:\Users\<your name>\.local\bin\uv.exe`;
-   macOS / Linux: `~/.local/bin/uv`.
-
----
-
-## 9. Advanced: host it on a Linux server
-
-For putting NoteRecall on an always-on Linux server that several people reach
-through a web address, follow **[docs/deploy-nginx.md](docs/deploy-nginx.md)**.
-It gives every file's exact location and copy-paste commands for: installing
-the app in `/opt/noterecall`, the background service file
-`/etc/systemd/system/noterecall.service`, the web server file
-`/etc/nginx/sites-available/noterecall`, a password, HTTPS and the firewall.
-
-> ⚠️ **NoteRecall has no login of its own.** Anyone who can open it can read
-> every transcript, download the audio and delete meetings. Never expose it to
-> the internet without the password step in that guide.
-
-### Manual install (without the launcher)
-
-For people who prefer to run each step themselves. Run these **inside the
-NoteRecall folder** (see [step 3](#3-start-it) for how to get there):
-
-```bash
-# 1. install uv (see https://docs.astral.sh/uv/getting-started/installation/)
-#    Windows:  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-#    macOS / Linux:  curl -LsSf https://astral.sh/uv/install.sh | sh
-uv venv --python 3.12
-uv pip install -r requirements.txt
-uv pip install -r requirements-gpu.txt     # only with an NVIDIA graphics card
-```
-
-Then start the server:
-
-- Windows: `.venv\Scripts\python.exe server.py`
-- macOS / Linux: `.venv/bin/python server.py`
-
-and open <http://127.0.0.1:8756>. Settings → Setup lists anything still
-missing, each with copy-paste commands.
-
----
-
-## 10. For the curious: how it works
-
-### What it does
-
-- **Transcribes** with Whisper `large-v3`, on an NVIDIA graphics card or the CPU
-- **Identifies speakers** — rename "Speaker 1" once and it applies everywhere,
-  including exports
-- **Language**: auto-detect, or force Bahasa Melayu / English per recording
-- **Player** that follows the transcript; click any line to jump there
-- **Search** inside a transcript, and search all meetings by title or summary
-- **Summary**: key points, frequent topics, speaking-time split
-- **Export** as `.txt`, `.md` (with summary) or `.srt`
-- **Re-transcribe** any meeting with the current engine, without uploading again
-
-### Why `large-v3`
-
-Smaller models don't just mishear bahasa rojak — they silently *translate* your
-English into Malay, which reads fluently and is not what was said. Measured on
-real meeting audio, CPU only:
-
-| model | speed | "I'm the leader for the infrastructure" became |
+## 1. Use it
+
+1. **Add a document.** Drop files onto the page, click **Choose files**, or copy a screenshot
+   and press **Ctrl+V** on the page. PNG, JPG, WebP, GIF, BMP and PDF all work, several at a time.
+2. **Wait a moment.** Each document is read in turn. The very first one takes a few seconds
+   longer while the reader starts up.
+3. **Check it.** The **Original** shows the page with a box over every word it found. The
+   **Reading** shows the text. Point at a word on either side and it lights up on the other.
+   Words the reader wasn't sure of are marked in amber. Untick **Mark doubtful words** to hide
+   the marks.
+4. **Fix it if needed.** **Edit text** lets you correct the page by hand. **Undo my edits** goes
+   back to what was read.
+5. **Take it away.** **Copy text** (or **Copy all pages**), **Download .txt**, or, when the page
+   has lines in columns, **Download table (.csv)** for Excel or Google Sheets. The **Table** tab
+   shows that table first.
+
+The menu (**⋯**) on a document can **Read again** with the other engine, or **Remove** it.
+**Clear all** at the bottom of the document list removes everything.
+
+The language (BM / EN), theme and settings (gear) are at the top right.
+
+## 2. The two engines
+
+| | **Standard** (default) | **Enhanced** (optional) |
 |---|---|---|
-| `base` | 5.5× realtime | "I'm Charles from Y&E… doing a four on the infrastructure" |
-| `medium` | 3.7× realtime | "saya akan menulis tentang impran" — translated |
-| **`large-v3`** | **2.5× realtime** | correct ✓ |
+| What it is | Tesseract, a long-standing open-source OCR engine | Florence-2, a vision model from Microsoft |
+| Download | Built in: about 15 MB, loaded with the page | **387 MB, once**, when you turn it on |
+| Needs | Any current browser | A browser with WebGPU (recent Chrome or Edge; Safari on newer Macs) and a graphics chip that supports 16-bit floats |
+| Languages | English and Malay | Mostly English |
+| Marks doubtful words | Yes, with a confidence for every word | No: it doesn't rate its own confidence |
+| Best at | Scans, screenshots, flat photos, PDFs | Hard photos: creased paper, angles, shadows |
 
-Details in [docs/summary.md §5](docs/summary.md).
+To use Enhanced, open **Settings → Engine**, choose **Enhanced** and press **Download 387 MB**.
+The model comes from Hugging Face and its runtime from jsDelivr. Only those files are
+downloaded; your documents are still never sent anywhere. The browser keeps the download, so you
+only wait once. **Remove download** frees the space again.
 
-### The cloud (Gemini) engine
+PDFs that already contain text, such as those saved from Word or a website, need no engine at
+all: DocSnap takes the text straight from the file. Pages that are only a picture, such as most
+scans, go through the engine.
 
-Optional, under Settings → Transcription. It **uploads your audio to Google**
-(kept ~48 hours), so don't use it for confidential meetings. You need your own
-Gemini API key.
+## 3. What it reads well, and what it doesn't
 
-Gemini's own timestamps proved unusable, so NoteRecall uses only Gemini's words
-and rebuilds the timing locally with voice-activity detection:
+Reads well:
 
-| approach | median timestamp error |
-|---|---|
-| Gemini's own timestamps | ~401 s |
-| chunked + re-anchored | ~12 s |
-| **text only + local timing (current)** | **~1.8 s** (max 7.4 s) |
+- Printed receipts and invoices, including thermal-paper receipts with the price on the right.
+- Screenshots, scanned letters, forms and ID cards.
+- PDFs, whether saved from an app (exact text) or scanned.
 
-Speakers in cloud mode still come from the local speaker detection.
+Known limits:
 
-### Better summaries (optional)
+- **Handwriting** is mostly not readable.
+- **HEIC photos** (the iPhone default) can't be opened by most browsers. Save them as JPEG
+  first: on iPhone, **Settings → Camera → Formats → Most Compatible**.
+- **Two columns of text** side by side (like a newspaper) come out with the columns'
+  lines mixed together, one line at a time across the page.
+- **Tables** are found only when the lines line up in columns. There is no detection of drawn
+  grid lines, and cells that wrap onto several lines may split into extra rows.
+- **Photos** read best flat, sharp and evenly lit. Strong angles, curls and glare cost accuracy;
+  the Enhanced engine handles them better.
+- Very large photos are scaled down to 4000 pixels on the long side.
 
-The built-in summary picks key sentences from the transcript. For a proper
-AI-written summary in Malay/English, install [Ollama](https://ollama.com), then
-in Command Prompt / Terminal:
+Always check numbers, names and ID numbers against the original before you rely on them.
+
+## 4. Privacy
+
+- There is no server behind DocSnap. It is a set of files your browser downloads and runs.
+- Your documents stay in the tab's memory. They aren't uploaded or saved, and they're gone when
+  you close the tab (DocSnap asks first if documents are open).
+- No account, no analytics, no cookies.
+- DocSnap remembers three things in your browser: your language, theme and engine choice.
+- The engines themselves (not your documents) are kept in the browser's cache, so they start
+  quickly next time.
+- With the Standard engine, DocSnap loads nothing from any other website. Only the optional
+  Enhanced download contacts Hugging Face and jsDelivr, and only to fetch the model.
+
+## 5. Run it yourself
+
+DocSnap is plain files in the `static/` folder, so any web server can host it.
+
+**On Windows**, the easy way:
+
+1. Get the project. On the [GitHub page](https://github.com/SirCoolMind/DocSnap), click the
+   green **Code** button, then **Download ZIP**, and unzip it. Or use
+   `git clone https://github.com/SirCoolMind/DocSnap.git`.
+2. Open the folder and double-click **`start.bat`**.
+3. DocSnap opens in your browser at <http://localhost:8757>. Keep the black window open while you
+   use it, and close it to stop DocSnap.
+
+`start.bat` needs [Node.js](https://nodejs.org/) 20 or newer, a free program that runs the
+small local server. If it's missing, `start.bat` offers to install it for you (with `winget`), or
+opens the Node.js download page. Double-clicking `start.bat` again while DocSnap is running just
+opens it again. To use another port, run `start.bat 3000` from a terminal.
+
+**On macOS or Linux** (or from a terminal on Windows), with Node.js 20 or newer, from the project
+folder:
 
 ```bash
-ollama pull qwen2.5:7b
+node tools/serve.mjs --open
 ```
 
-NoteRecall finds it automatically — open a meeting and choose **Regenerate
-summary**.
+That starts DocSnap at <http://localhost:8757> and opens it; leave out `--open` to only start it.
+If another program already uses the port, it moves to the next free one. Keep the same port from
+then on: the browser keeps the Enhanced engine's download per address.
 
-### Where your files are
+Any other static server works too, pointed at `static/`. Opening `static/index.html` straight
+from disk does **not** work, because browsers block the modules it loads from `file://`.
 
-All inside the NoteRecall folder unless noted:
+**On GitHub Pages**: the workflow in `.github/workflows/pages.yml` publishes `static/` on every
+push to `main`. Enable it once in the repository: **Settings → Pages → Build and deployment →
+Source: GitHub Actions**.
 
-| | |
-|---|---|
-| `data/<meeting-id>/` | each meeting: audio, `transcript.json`, `summary.md`, `meta.json`. Deleting a meeting in the app deletes its folder. |
-| `models/` | speaker-detection models (~165 MB) |
-| `config.json` | your settings — **and your Gemini API key in plain text**. Never share or upload this file. |
-| `.venv/` | the Python environment the launcher created |
-| speech model (~3 GB) | outside the folder: `C:\Users\<you>\.cache\huggingface` (Windows) or `~/.cache/huggingface` (macOS / Linux), or wherever `HF_HOME` points |
+**On another host** (Netlify, Cloudflare Pages, nginx, …): upload the contents of `static/`.
+There is no build step. The paths are relative, so a subfolder works too.
 
-### Speed
+The Enhanced engine needs WebGPU, which browsers only allow on `https://` pages and on
+`localhost`.
 
-| | 1-hour meeting |
-|---|---|
-| NVIDIA RTX 4050 | ~13 min |
-| CPU only (8 threads) | ~24 min, same accuracy |
+## 6. For developers
 
-More CPU threads is *slower*, not faster — the cap of 8 is deliberate, see
-[docs/summary.md](docs/summary.md).
+No build step and no dependencies to install: ES modules, [Alpine.js](https://alpinejs.dev/) and
+one stylesheet of tokens. See [ADR 0002](docs/adr/0002-static-site-with-in-browser-ocr.md) for why.
 
-### Project files
+```
+static/
+  index.html          the one page
+  css/                tokens.css (colours, type, space), app.css (shell), desk.css (the desk)
+  js/
+    app.js            starts Alpine; the settings modal
+    desk.js           the desk: intake, queue, tray, the open document, editing, export
+    reader.js         file → pages → engine → layout
+    pages.js          images to canvases; PDF pages and their text layer (pdf.js)
+    layout.js         word boxes → rows, cells, paragraphs, table (pure, unit-tested)
+    export.js         text, CSV, copy and download
+    engine.js         engine choice and the Enhanced download state
+    engines/          standard.js (Tesseract), enhanced.js (Florence-2)
+  i18n/               en.json, ms.json: every UI string, in both languages
+  vendor/             third-party libraries, served as-is
+tests/                node --test unit tests and synthetic fixtures (see tests/README.md)
+tools/                serve.mjs (local server), make-fixtures.mjs
+start.bat             Windows launcher: checks for Node.js, runs serve.mjs, opens the browser
+```
 
-| | |
-|---|---|
-| `start.bat` / `start.sh` | launchers (Windows / macOS + Linux) |
-| `server.py` | web app, job queue, meetings, setup checks, exports |
-| `installer.py` | the in-app **Set up everything** installer |
-| `pipeline.py` | local engine: ffmpeg → Whisper → speaker detection → merge |
-| `engines.py` | cloud engine: chunking, Gemini, timing |
-| `summarizer.py` | Ollama or built-in summaries |
-| `config.py` | reads and writes `config.json` |
-| `static/` | the web interface (`index.html`, `css/`, `js/`, `i18n/` English + Malay, `fonts/`, `icons/`) |
-| `requirements.txt` / `requirements-gpu.txt` | Python packages / extra NVIDIA packages |
-| `docs/` | project summary, Linux server guide, WSL testing |
+Run the tests from the repo root:
+
+```bash
+node --test
+```
+
+Every string in the UI goes in **both** `static/i18n/en.json` and `ms.json`. The design system
+is in [DESIGN.md](DESIGN.md) and the product brief in [PRODUCT.md](PRODUCT.md).
+
+### Vendored libraries
+
+| Library | Version | Licence | Where |
+|---|---|---|---|
+| Tesseract.js + LSTM WASM cores | 7.0.0 | Apache 2.0 | `static/vendor/tesseract/` |
+| Tesseract language data `eng`, `msa` (tessdata `best_int`) | 4.0.0 | Apache 2.0 | `static/vendor/tesseract/lang/` |
+| PDF.js (with cmaps, standard fonts, WASM decoders) | 6.3.289 | Apache 2.0 | `static/vendor/pdfjs/` |
+| Transformers.js | 4.3.0 | Apache 2.0 | `static/vendor/transformers/` |
+| Alpine.js | 3.17.4 | MIT | `static/vendor/alpine.min.js` |
+| Lucide icons | | ISC | `static/icons/` |
+| Barlow, Barlow Semi Condensed | | SIL OFL 1.1 | `static/fonts/` |
+
+Downloaded at runtime, and only for the Enhanced engine:
+
+| What | From | Size |
+|---|---|---|
+| Florence-2-base-ft ONNX (`onnx-community`, revision `e88a44e`; fp16 vision and embeddings, q4 encoder and decoder) | huggingface.co | 360 MB |
+| ONNX Runtime Web WASM 1.31.0-dev.20260914 (the build Transformers.js 4.3.0 bundles) | cdn.jsdelivr.net | 27 MB |
+
+To update a library, replace its folder in `static/vendor/` with the same file layout, update
+the table above, and check that the fixtures in `tests/fixtures/` still read as described in
+`tests/README.md`. If Tesseract's language data changes, also change `cachePath` in
+`static/js/engines/standard.js`, so browsers drop the old copy.

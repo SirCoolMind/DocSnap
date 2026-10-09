@@ -1,5 +1,5 @@
 // Theme: follows the OS; a remembered override sets data-theme on <html>.
-const STORAGE_KEY = "noterecall.theme";
+const STORAGE_KEY = "docsnap.theme";
 
 export function createThemeStore() {
   const media = window.matchMedia("(prefers-color-scheme: dark)");

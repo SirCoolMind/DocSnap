@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Synthetic receipt for OCR checks. Invented shop and amounts; tools/make-fixtures.mjs renders it (see tests/README.md). -->
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; }
+  .r { width: 380px; padding: 28px 26px; font: 17px/1.5 "Courier New", monospace; color: #111; }
+  h1 { margin: 0; font-size: 21px; text-align: center; }
+  .c { text-align: center; margin: 0; }
+  .row { display: flex; justify-content: space-between; }
+  hr { border: 0; border-top: 2px dashed #333; margin: 12px 0; }
+  .b { font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="r" id="doc">
+  <h1>KEDAI MAKAN SELERA KITA</h1>
+  <p class="c">No. 12, Jalan Melati 3</p>
+  <p class="c">43000 Kajang, Selangor</p>
+  <p class="c">Tel: 03-8736 1234</p>
+  <hr>
+  <div class="row"><span>Resit: A10293</span><span>09/10/2026</span></div>
+  <div class="row"><span>Juruwang: Siti</span><span>12:41</span></div>
+  <hr>
+  <div class="row"><span>Nasi Lemak Ayam</span><span>9.50</span></div>
+  <div class="row"><span>Roti Canai x2</span><span>3.00</span></div>
+  <div class="row"><span>Teh Tarik</span><span>2.80</span></div>
+  <div class="row"><span>Kopi O Ais</span><span>2.50</span></div>
+  <div class="row"><span>Mee Goreng Mamak</span><span>8.00</span></div>
+  <hr>
+  <div class="row"><span>Jumlah Kecil</span><span>25.80</span></div>
+  <div class="row"><span>SST 6%</span><span>1.55</span></div>
+  <div class="row b"><span>JUMLAH</span><span>RM 27.35</span></div>
+  <div class="row"><span>Tunai</span><span>50.00</span></div>
+  <div class="row"><span>Baki</span><span>22.65</span></div>
+  <hr>
+  <p class="c">Terima kasih, sila datang lagi!</p>
+</div>
+</body>
+</html>

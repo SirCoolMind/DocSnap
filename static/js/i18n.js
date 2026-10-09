@@ -3,7 +3,7 @@
 
 export const LANGS = ["en", "ms"];
 export const FALLBACK = "en";
-const STORAGE_KEY = "noterecall.lang";
+const STORAGE_KEY = "docsnap.lang";
 
 export function detectLanguage() {
   try {
@@ -20,7 +20,7 @@ export function saveLanguage(lang) {
 
 export async function loadDictionaries() {
   const entries = await Promise.all(LANGS.map(async (lang) => {
-    const res = await fetch(`/static/i18n/${lang}.json`);
+    const res = await fetch(new URL(`../i18n/${lang}.json`, import.meta.url));
     if (!res.ok) throw new Error(`Missing dictionary: ${lang}`);
     return [lang, await res.json()];
   }));

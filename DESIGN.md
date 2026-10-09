@@ -1,6 +1,6 @@
 ---
-name: NoteRecall
-description: Local-first Malay/English meeting transcription, laid out as a broadcast programme schedule (Jadual Siaran).
+name: DocSnap
+description: In-browser OCR for receipts, IDs, screenshots and PDFs, laid out as a proofreader's desk (Meja Semakan) with the original beside its reading.
 colors:
   paper: "#f4f5f7"
   sheet: "#ffffff"
@@ -23,14 +23,7 @@ colors:
   focus: "#f2b632"
   selection: "#c9d6f2"
   hit: "#fff1c2"
-  spk-0: "#1f5fd1"
-  spk-1: "#0b7a5c"
-  spk-2: "#a34a06"
-  spk-3: "#a8238f"
-  spk-4: "#0b6f86"
-  spk-5: "#6a3bd0"
-  spk-6: "#b93a0a"
-  spk-7: "#4b7a0c"
+  scan-ground: "#ffffff"
   paper-dark: "#0b1730"
   sheet-dark: "#11203f"
   rule-dark: "#2a3d68"
@@ -38,6 +31,7 @@ colors:
   ink-dark: "#eef2fb"
   ink-2-dark: "#a9b6d3"
   masthead-dark: "#060f24"
+  on-masthead-2-dark: "#a9b6d3"
   action-dark: "#c9d6f2"
   on-action-dark: "#0b1730"
   action-hover-dark: "#dbe4f7"
@@ -48,43 +42,29 @@ colors:
   processing-soft-dark: "#18305e"
   selection-dark: "#2a4a8a"
   hit-dark: "#4a3c0e"
-  spk-0-dark: "#79a7ff"
-  spk-1-dark: "#3fd0a4"
-  spk-2-dark: "#f0a840"
-  spk-3-dark: "#f080dc"
-  spk-4-dark: "#5ccfe0"
-  spk-5-dark: "#b79bff"
-  spk-6-dark: "#ff8f66"
-  spk-7-dark: "#a8d860"
 typography:
   display:
     fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
     fontSize: "clamp(1.875rem, 4.5vw, 2.75rem)"
     fontWeight: 700
     lineHeight: 1.15
-    fontFeature: "tnum"
-  time:
-    fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
-    fontSize: "2.25rem"
-    fontWeight: 700
-    lineHeight: 1
-    fontFeature: "tnum"
-  headline:
+  title:
     fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 700
     lineHeight: 1.15
-  title:
+  heading:
     fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.15
-  row-title:
-    fontFamily: "Barlow, Segoe UI, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: 1.15
-  transcript:
+  sheet-title:
+    fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "0.02em"
+  reading:
     fontFamily: "Barlow, Segoe UI, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 400
@@ -113,7 +93,7 @@ typography:
     letterSpacing: "0.02em"
   status:
     fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
-    fontSize: "0.9375rem"
+    fontSize: "0.875rem"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "0.03em"
@@ -121,13 +101,7 @@ typography:
     fontFamily: "Barlow Semi Condensed, Arial Narrow, Segoe UI, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
-    lineHeight: 1
-    fontFeature: "tnum"
-  code:
-    fontFamily: "Cascadia Code, Consolas, DejaVu Sans Mono, monospace"
-    fontSize: "0.9375rem"
-    fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.2
 rounded:
   slot: "3px"
   control: "6px"
@@ -144,6 +118,7 @@ spacing:
   target: "44px"
   masthead-h: "64px"
   page-max: "1200px"
+  desk-max: "1680px"
   measure: "72ch"
 components:
   masthead:
@@ -156,12 +131,17 @@ components:
     textColor: "{colors.on-masthead}"
     rounded: "{rounded.control}"
     size: "{spacing.target}"
-  drop-slot-plate:
+  language-toggle-pressed:
+    backgroundColor: "{colors.on-masthead}"
+    textColor: "{colors.masthead}"
+    typography: "{typography.label-small}"
+    height: "{spacing.target}"
+  drop-plate:
     backgroundColor: "{colors.action}"
     textColor: "{colors.on-action}"
     typography: "{typography.display}"
     rounded: "{rounded.slot}"
-    padding: "32px 48px"
+    padding: "48px"
   plate-inverse-button:
     backgroundColor: "{colors.on-action}"
     textColor: "{colors.action}"
@@ -169,14 +149,14 @@ components:
     rounded: "{rounded.control}"
     height: "{spacing.target}"
     padding: "0 24px"
-  button-plate:
+  plate-button:
     backgroundColor: "{colors.action}"
     textColor: "{colors.on-action}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     height: "{spacing.target}"
-    padding: "0 16px"
-  button-plate-hover:
+    padding: "0 24px"
+  plate-button-hover:
     backgroundColor: "{colors.action-hover}"
   button-outline:
     backgroundColor: "transparent"
@@ -187,280 +167,265 @@ components:
     padding: "0 16px"
   button-outline-hover:
     backgroundColor: "{colors.paper}"
-  button-danger:
-    backgroundColor: "{colors.on-air-soft}"
-    textColor: "{colors.on-air}"
-    typography: "{typography.label-small}"
-    rounded: "{rounded.control}"
-    height: "{spacing.target}"
-    padding: "0 16px"
-  button-danger-hover:
-    backgroundColor: "{colors.on-air}"
-    textColor: "{colors.sheet}"
-  input:
-    backgroundColor: "{colors.sheet}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.control}"
-    height: "{spacing.target}"
-    padding: "0 12px"
-  search-box:
-    backgroundColor: "{colors.sheet}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.control}"
-    height: "{spacing.target}"
-    width: "20rem"
-  tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink-2}"
-    typography: "{typography.label}"
-    height: "{spacing.target}"
-    padding: "0 16px"
-  tab-selected:
-    textColor: "{colors.ink}"
   status-queued:
     backgroundColor: "transparent"
     textColor: "{colors.next}"
     typography: "{typography.status}"
     rounded: "{rounded.slot}"
-    height: "32px"
-    padding: "0 12px"
-  status-processing:
+    height: "28px"
+    padding: "0 8px"
+  status-reading:
     backgroundColor: "{colors.processing}"
     textColor: "{colors.paper}"
     typography: "{typography.status}"
     rounded: "{rounded.slot}"
-    height: "32px"
-    padding: "0 12px"
+    height: "28px"
+    padding: "0 8px"
   status-ready:
     backgroundColor: "{colors.processing-soft}"
     textColor: "{colors.ink}"
     typography: "{typography.status}"
     rounded: "{rounded.slot}"
-    height: "32px"
-    padding: "0 12px"
+    height: "28px"
+    padding: "0 8px"
   status-failed:
     backgroundColor: "{colors.on-air-soft}"
     textColor: "{colors.on-air}"
     typography: "{typography.status}"
     rounded: "{rounded.slot}"
-    height: "32px"
-    padding: "0 12px"
-  schedule-row:
+    height: "28px"
+    padding: "0 8px"
+  tray:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
-    height: "80px"
-    padding: "12px 16px"
-  schedule-row-hover:
-    backgroundColor: "{colors.paper}"
-  speakers-button:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    height: "{spacing.target}"
-    padding: "0 12px"
-  segmented-option:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    height: "{spacing.target}"
-    padding: "0 12px"
-  segmented-option-selected:
-    backgroundColor: "{colors.selection}"
-  ribbon-track:
-    backgroundColor: "{colors.paper}"
     rounded: "{rounded.slot}"
+    width: "19rem"
+  slip:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    height: "72px"
+    padding: "12px 12px 12px 16px"
+  slip-open:
+    backgroundColor: "{colors.selection}"
+  sheet:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.slot}"
+  sheet-bar:
+    backgroundColor: "{colors.sheet}"
+    typography: "{typography.sheet-title}"
+    height: "56px"
+  scan-page:
+    backgroundColor: "{colors.scan-ground}"
+  reading-tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
     height: "56px"
     padding: "0 12px"
-  transcript-line:
+  reading-tab-selected:
+    textColor: "{colors.ink}"
+  word-doubtful:
+    backgroundColor: "{colors.hit}"
+    textColor: "{colors.ink}"
+  word-linked:
+    backgroundColor: "{colors.selection}"
+    textColor: "{colors.ink}"
+  choice-tile:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
-    typography: "{typography.transcript}"
-    padding: "0 16px"
+    rounded: "{rounded.control}"
+    padding: "12px 16px"
+  failure-band:
+    backgroundColor: "{colors.on-air-soft}"
+    textColor: "{colors.on-air}"
+    rounded: "{rounded.slot}"
+    padding: "12px 16px"
+  progress-bar:
+    backgroundColor: "{colors.processing-soft}"
+    rounded: "{rounded.slot}"
+    height: "10px"
   settings-modal:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
     width: "880px"
     padding: "24px"
 ---
 
-# Design System: NoteRecall
+# Design System: DocSnap
 
 ## Overview
 
-**Creative North Star: "Jadual Siaran"**
+**Creative North Star: "Meja Semakan" (the proofing desk)**
 
-Every meeting is a programme on the user's own broadcast schedule: who is on, when, and what comes next. The model is an RTM-era printed programme listing. A broadcast-navy masthead sits over a cool listing-paper ground. Programmes sit in square-cut slots divided by hairline rules, and big condensed times are set in tabular figures. One hot colour, the On Air red, marks what is live and what has failed. Eight speaker hues act as programme colours, in the speaker ribbon, on speaker names, and in the speaking-time split.
+DocSnap is a proofreader's desk. A document arrives as a slip in the tray, and opening it lays two sheets of equal standing side by side: the **Original**, the page as photographed or scanned with every word the reader found boxed over it, and the **Reading**, the same words set as clean text. Proofing means looking from one to the other. Point at a word on either sheet and it lights up on both. Words the reader doubts carry an amber proof mark, as an editor's pencil would leave on a galley. The desk sits under a navy masthead on a cool paper ground, and the sheets are white and square-cut, divided by hairlines.
 
-The system is in Operate mode. The task is to drop a recording, wait, and download the transcript, so the world comes through in precise details rather than decoration: the slot grid, the times, the EPG lane ribbon with its gliding playhead, and status shown by form as well as colour. Density is that of a listing. Rows are at least 80px tall and every control is at least 44px. Reading surfaces hold a 72ch measure. Light and dark themes follow the OS, and the masthead lets the user override the choice. Dark mode is a night broadcast: navy ground, a near-black masthead and a pale-blue action plate.
+The system is in Operate mode. The job is short and repeated: drop, check, copy. So the world shows in precise, working details rather than decoration: the word boxes laid exactly over the scan, the amber doubt marks, the linked-word highlight crossing both sheets, receipts kept in rows and columns, and status shown by form as well as colour. Every control is at least 44px. The reading holds an 18px face at a 1.65 line height. Light and dark themes follow the OS, and the masthead toggle overrides the choice. In dark mode the desk goes navy, but the page images keep a white ground: a scan is paper, so it is never inverted.
 
-Provenance: the UI ships no rasters. Everything is drawn in CSS and inline SVG. The icons are Lucide (lucide-static, ISC licence), vendored as SVG in `static/icons/` with `LICENSE.txt`. Barlow and Barlow Semi Condensed are self-hosted woff2 files in `static/fonts/` under the SIL OFL (`OFL.txt`). Alpine.js is vendored in `static/vendor/`. Nothing loads from a CDN.
+Provenance: the UI ships no rasters. Everything is drawn in CSS and inline SVG. Icons are Lucide (lucide-static, ISC licence), vendored as SVG in `static/icons/` with `LICENSE.txt`; the favicon is the scan-text glyph on a navy tile. Barlow and Barlow Semi Condensed are self-hosted woff2 files in `static/fonts/` under the SIL OFL (`OFL.txt`). Alpine.js, Tesseract.js, PDF.js and Transformers.js are vendored in `static/vendor/`. Nothing loads from a CDN, except the opt-in Enhanced model download, which the Engine settings name.
 
 **Key Characteristics:**
-- A broadcast-navy masthead over a cool paper ground, with white sheets for work surfaces.
-- Square-cut listing slots separated by 1px hairlines rather than cards with shadows.
-- Barlow Semi Condensed in tabular figures for every time, label, heading and number.
+- A navy masthead over a cool paper ground, with white sheets as the work surfaces.
+- Two equal sheets, the Original and the Reading, side by side, never one shrunk into a preview.
+- Amber proof marks for doubtful words, navy-blue linking for the word in hand.
+- Barlow Semi Condensed for labels, counts and headings; Barlow for anything read.
 - One reversed plate per screen for the single next action.
-- On Air red only for the live moment and for failure.
-- Status shown by form as well as colour: outlined, striped, solid, struck.
-- Eight speaker programme colours, tuned separately for each theme.
+- Red only for failure and destructive actions.
+- Status shown by form as well as colour: outlined, striped, solid, red-outlined and struck.
 
 ## Colors
 
-The palette is a cool listing paper with navy structure, one red signal lamp, an amber for waiting, and eight programme colours for speakers. The light values are the defaults. The `-dark` keys hold the dark-theme overrides of the same roles, and `static/css/tokens.css` is the source of truth.
+The palette is cool paper with navy structure, an amber for doubt and waiting, a blue for the linked word and for reading in progress, and one red that means failure. The light values are the defaults. The `-dark` keys hold the dark-theme overrides of the same roles, and `static/css/tokens.css` is the source of truth.
 
 ### Primary
-- **Broadcast Navy** (`masthead`, `action`, `processing`): the shell, and the same navy for the reversed action plate and for processing stripes. In dark mode they separate: the masthead becomes Night Navy (`masthead-dark`), the plate becomes Pale Plate Blue (`action-dark`) with navy text, and processing becomes Signal Blue (`processing-dark`).
-- **Plate Hover Navy** (`action-hover`): the hover state of the plate, and only that.
+- **Desk Navy** (`masthead`, `action`, `processing`): the masthead, the reversed plate (the drop plate, and Copy text on the desk), the reading stripes and the linked-word stroke. In dark mode they separate: the masthead becomes Night Navy (`masthead-dark`), the plate becomes Pale Plate Blue (`action-dark`) with navy text, and processing becomes Signal Blue (`processing-dark`).
+- **Plate Hover Navy** (`action-hover`): the hover state of the solid plate button, and only that.
 
 ### Secondary
-- **On Air Red** (`on-air`): the playhead and its lamp, the On Now lamp, the current transcript line, failure text and failed status, and destructive actions. Its pale tint (`on-air-soft`) fills failed pills, error bands and the danger button at rest.
+- **Proof Amber** (`next-fill`): the doubt mark (a 34% amber fill with a 1.5px amber ring on the word box, and a 2px amber underline under the word in the text), the outline of the Waiting pill, and the focus ring (`focus`). **Amber Text** (`next`) is the darker amber for the Waiting label in light mode, where `next-fill` falls short of text contrast.
+- **Doubt Wash** (`hit`): the pale fill behind a doubtful word in the Reading.
 
 ### Tertiary
-- **Queue Amber** (`next-fill`): the outline of queued pills, the plain cloud-upload warning (an amber 2px outline over a 22% amber fill), and the focus ring (`focus`). **Queue Amber Text** (`next`) is the darker amber for the queued label in light mode, where `next-fill` does not reach text contrast.
-- **Speaker programme colours** (`spk-0` to `spk-7`): blue, green, burnt orange, magenta, teal, violet, rust and olive. In light mode each is text-safe (at least 4.5:1) on both sheet and paper, and the dark set is lifted to stay legible on navy. They colour the ribbon lane blocks, the Speakers list, speaker names in the transcript, and the speaking-time bars. Hues go to speakers by talk-time rank, so the top eight keep `spk-0` to `spk-7` in every place they appear. Everyone beyond the eighth, and the unknown speaker, take `ink-2`.
+- **Failure Red** (`on-air`): the failed pill, the failure band, a failed slip's struck-through name, error notes, and the Remove action. Its tint (`on-air-soft`) fills the failed pill and the failure band.
 
 ### Neutral
-- **Listing Paper** (`paper`): the page ground, and the hover fill for rows, tabs and quiet buttons.
-- **Sheet White** (`sheet`): work surfaces such as the schedule, transcript, summary, settings modal, menus and dialogs.
-- **Hairline** (`rule`) and **Strong Hairline** (`rule-strong`): slot dividers and outlines. Use `rule-strong` for control strokes, the ribbon frame and the edge under the tabs.
-- **Ink** (`ink`) and **Ink Two** (`ink-2`): primary and secondary text. Secondary covers meta lines, durations, tick labels and placeholders.
-- **Search Hit** (`hit`) and **Selection** (`selection`): the search-match highlight and text selection.
+- **Paper** (`paper`): the page ground, the area around the scan, and the hover fill for slips, tabs and quiet buttons.
+- **Sheet** (`sheet`): work surfaces: the tray, both sheets, the progress card, the settings modal, menus.
+- **Scan Ground** (`scan-ground`): white behind every page image, in both themes, so transparent screenshots and scans stay legible.
+- **Hairline** (`rule`) and **Strong Hairline** (`rule-strong`): sheet outlines and dividers; `rule-strong` strokes controls at rest.
+- **Ink** (`ink`) and **Ink Two** (`ink-2`): primary and secondary text. Secondary covers meta lines, stats, hints and unselected tabs.
+- **Selection** (`selection`): text selection, the open slip, and the linked word's fill in the Reading.
 
 ### Named Rules
-**The One Plate Rule.** Each screen has exactly one reversed plate (`action` fill with `on-action` text), and it carries the single next action. That is the drop slot on Home, the Download split button on a meeting, and "Set up everything" while the readiness panel is open, in which case the drop slot is switched off into a dashed paper outline. Everything else is an outline, plain text, or a low-value status chip.
+**The One Plate Rule.** Each screen has exactly one reversed plate (`action` fill with `on-action` text), carrying the single next action. On the empty screen that is the drop plate, whose own button is the inverse plate (Choose files). On the desk it is **Copy text** (**Copy all pages** for a multi-page document). Everything else is an outline, plain text, or a status pill. The full-page drop target shown while dragging files over the desk is a temporary overlay, not a second plate.
 
-**The On Air Rule.** Red means live or failed, and nothing else. The live uses are the playhead, the lamps and the current transcript line. Failure is always also struck through and carries an icon, so the colour never carries the meaning alone.
+**The Proof Mark Rule.** Amber marks doubt, and doubt is never red. A word under 60% confidence gets the amber mark on both sheets at once. The marks can be switched off (Mark doubtful words), and they are hidden while the user's own edit replaces the text, because the words they pointed at no longer exist.
 
-**The Status-By-Form Rule.** Each status has its own form as well as its colour. Queued is an amber outline, processing is drifting navy stripes, ready is a solid low-value fill, and failed is a red outline with a warning icon plus struck-through red time and title. A new status needs a new form, not just a new hue.
+**The Linked Word Rule.** The word in hand is blue: a 20% `processing` fill with a 2px `processing` ring on the box, and a `selection` fill with a 2px `processing` underline in the text. Linking always lights both sheets together, and clicking a word scrolls the other sheet to it.
+
+**The Red Means Failed Rule.** Red is for failure and destructive actions only. Failure always also carries an icon or a struck-through form, so the colour never carries the meaning alone.
+
+**The Status-By-Form Rule.** Each status has its own form as well as its colour. Waiting is an amber outline, reading is drifting navy stripes, ready is a solid low-value fill, and failed is a red outline plus a struck-through red name on the slip. A new status needs a new form, not just a new hue.
 
 ## Typography
 
 **Display Font:** Barlow Semi Condensed 600/700 (falling back to Arial Narrow and Segoe UI)
 **Body Font:** Barlow 400/500/600 (falling back to Segoe UI and system-ui)
-**Label/Mono Font:** Cascadia Code, then Consolas and DejaVu Sans Mono, for shell commands, paths and inline code only
 
-**Character:** a condensed grotesque used as the slot face, the way a printed listing sets its times, next to its own wider sibling for reading. They come from one family, so the pair reads as a single voice at two widths.
+**Character:** a condensed grotesque for the desk's labels and figures, beside its own wider sibling for reading. One family at two widths reads as a single voice.
 
 ### Hierarchy
-- **Display** (700, clamp 30px to 44px, line-height 1.15): only the drop-slot headline, "Next recording".
-- **Time** (700, 36px, line-height 1, tabular figures): the recording length in each schedule row's slot (`1:52:07`, `42:10`; a muted `--:--` until known), the biggest numbers on screen.
-- **Headline** (700, 30px, line-height 1.15): the meeting title and the readiness panel title.
-- **Title** (700, 22px, line-height 1.15): the wordmark, the schedule group titles (On now, Next, month headings such as September 2026), and the titles of settings sections, dialogs and summary blocks.
-- **Row Title** (Barlow 600, 20px, line-height 1.15): meeting titles on schedule rows, cut with an ellipsis on one line.
-- **Transcript** (Barlow 400, 18px, line-height 1.65, max 72ch): the text of transcript lines.
-- **Body** (Barlow 400, 17px, line-height 1.55): UI body copy and inputs.
-- **Small** (Barlow 400, 15px): secondary lines, hints and meta.
-- **Label** (700, 17px, 0.02em): text on plates, tabs, the ribbon clock and speaker names. **Label Small** (600, 15px) is for outline buttons, the language toggle and the back link.
-- **Status** (700, 15px, 0.03em, uppercase): status pills only, plus check states at 14px.
-- **Meta** (600, 14px, tabular figures): ribbon tick labels and speaker chips.
+- **Display** (700, clamp 30px to 44px, line-height 1.15, balanced): only the drop-plate headline, "Drop a receipt, ID or document".
+- **Title** (700, 30px): the open document's file name.
+- **Heading** (700, 22px): the wordmark, the tray title (Documents 4), the settings title and section titles.
+- **Sheet Title** (700, 17px, 0.02em): Original, and the Reading tabs (Text, Table).
+- **Reading** (Barlow 400, 18px, line-height 1.65): the text read from a document, the editor and the edited text. Always Barlow, whatever face the document was printed in.
+- **Body** (Barlow 400, 17px, line-height 1.55): UI copy, the Table view.
+- **Small** (Barlow 400, 15px): meta lines, hints, notes, choice-tile descriptions.
+- **Label** (700, 17px, 0.02em): plate buttons. **Label Small** (600, 15px): outline buttons, the language toggle, the pager, the marks toggle, stats.
+- **Status** (700, 14px, 0.03em, uppercase): status pills only.
+- **Meta** (600, 14px): the slip meta line (81 KB · 1 page) and the tray privacy line.
 
 ### Named Rules
-**The Slot Face Rule.** Times, durations, counts, labels and headings use Barlow Semi Condensed, and any number uses tabular figures. Durations and percentages are right-aligned so their digits line up down the listing. Running text never uses the slot face.
+**The Slot Face Rule.** Labels, counts, headings and stats use Barlow Semi Condensed. Running text, and anything read from a document, never does. Amounts in the Table view are right-aligned in tabular figures; amounts in the Text view are right-aligned in their column.
 
-**The 14px Floor Rule.** Nothing is smaller than 14px (`0.875rem`), anywhere, including tick labels and chips.
+**The 14px Floor Rule.** Nothing is smaller than 14px (`0.875rem`), anywhere.
 
-**The Real-Code Rule.** Monospace appears only where the user would copy or recognise literal code: install steps, file paths, and inline code in summaries.
+**The No-Mono Rule.** The UI has no monospace. A receipt printed in Courier still reads in Barlow; its shape survives as rows and columns, not as a typeface.
 
 ## Layout
 
-The layout is a single centred column up to 1200px wide, with 24px side padding (16px below 720px) under a sticky 64px masthead. Spacing sits on a 4px base: 4, 8, 12, 16, 24, 32, 48 and 64px. Home stacks a one-line readiness status (or the full readiness panel), then the full-width drop slot, a privacy line, and the schedule groups.
+Spacing sits on a 4px base: 4, 8, 12, 16, 24, 32, 48 and 64px. A sticky 64px masthead tops every screen.
 
-A schedule row is a three-column grid: the length slot (8.75rem), title with a date-and-time meta line and the quick-summary area, and the status cell (pill, plus the eye button on ready rows). The row in focus expands beneath, indented to the title column, to show the stage, the time left and the striped progress bar. Below 900px the slot face sits above the title and the status cell drops beside the body. Above the schedule sits a toolbar (search, All / Ready / In progress / Failed segmented filter, result count); finished rows load 30 at a time under month headings with a "Show more (N left)" button.
+**Intake** (no documents): a single column up to 1200px holds the full-width drop plate (48px padding), then the privacy line with a lock icon, then the engine line ("Reading with the Standard engine. Change").
 
-On the meeting view, the ribbon is sticky directly under the masthead. It holds play/pause, the clock, the EPG track (which takes the remaining width), and the Download split button at the right end. The transcript is a three-column listing: time (5.5rem), speaker (11rem) and text (72ch max). Below 900px the ribbon wraps the track onto its own full-width row. Below 720px the transcript text drops under the time and speaker.
+**The desk** (documents open): up to 1680px, a grid of the tray (19rem) and the open document. The tray is sticky under the masthead and scrolls its own list. The document has its head (file name, meta line, actions), an optional progress card or failure band, then the two sheets in equal columns. Both sheets are sticky and scroll inside themselves, so the original and the reading stay side by side while either is scrolled.
 
-The design target is desktop down to 1024px. Narrower widths stay usable and never scroll sideways.
+- Below 1180px the sheets stack, Original first, and scroll with the page; the scan is capped at 70vh.
+- Below 900px the tray moves above the document, capped at 22rem.
+- Below 720px the drop plate pads 24px and table columns in the Text view close to 0.75em gaps. Nothing ever scrolls sideways except the Table view's own grid.
 
-**The 44 Rule.** Anything clickable is at least 44px in its smaller dimension (`--target`). Inline edit, search and stepping controls, chips that act as links, and select-as-text options all meet this.
+**The Text view keeps the page's shape.** One line per row. Cells sit apart at the row's ends, and rows inside the detected table share one column grid: text columns flex, number columns fit their content and right-align. A blank line appears where the page has a gap well above its usual line spacing.
+
+**The 44 Rule.** Anything clickable is at least 44px in its smaller dimension (`--target`): masthead controls, outline buttons, pager buttons, the marks toggle, menu items, choice tiles. Slips are 72px tall; sheet bars and reading tabs are 56px.
 
 ## Elevation & Depth
 
-The system is flat. Resting surfaces get their depth from tone (sheet on paper) and 1px hairlines, never from shadow. Shadows exist only on layers that float above the page, and they are tight and neutral (ink-tinted in light, black in dark), tokenised as `--shadow-pop` and `--shadow-modal`. Inset 1px strokes, done with `box-shadow: inset`, are used as borders for selected choices, the search box and the current transcript line. They are strokes, not elevation.
+The system is flat. Resting surfaces get their depth from tone (sheet on paper) and 1px hairlines, never from shadow. Shadows exist only on layers that float, tokenised as `--shadow-pop` and `--shadow-modal`. Inset strokes (`box-shadow: inset`) mark the open slip and the selected choice tile; they are strokes, not elevation. The scan page carries a 1px `rule` ring so a white page holds its edge on paper.
 
 ### Shadow Vocabulary
-- **Menu lift** (`--shadow-pop`: `0 2px 6px`, ink at 16% / black at 45% in dark): the download format menu and the overflow menu.
-- **Dialog lift** (`--shadow-modal`: `0 4px 10px`, ink at 22% / black at 55% in dark): confirmation dialogs, over a backdrop of 62% navy.
-
+- **Menu lift** (`--shadow-pop`: `0 2px 6px`, ink at 16% / black at 45% in dark): the document's More actions menu.
+- **Dialog lift** (`--shadow-modal`: `0 4px 10px`, ink at 22% / black at 55% in dark): the settings modal, over a backdrop of 62% masthead navy.
 
 ### Named Rules
-**The Hairline Rule.** Use a 1px rule in `rule` or `rule-strong` to separate listings, rows, sections and the tab header. If a resting surface seems to need a shadow, it needs a hairline.
+**The Hairline Rule.** Use a 1px rule in `rule` or `rule-strong` to separate slips, sheet bars, sections and table rows. If a resting surface seems to need a shadow, it needs a hairline.
 
 ## Shapes
 
-Listings are square-cut, and only things you operate soften. Slots, rows, the transcript sheet, pills, chips, progress bars and the ribbon track use a 3px radius (`rounded.slot`). Buttons, inputs, choice tiles and the search box use 6px (`rounded.control`). Floating panels (menus and dialogs) use 8px (`rounded.panel`). The only circles are the signal lamps: the On Now lamp (12px) and the playhead lamp (13px).
+Paper is square-cut, and only things you operate soften. The drop plate, tray, sheets, progress card, failure band, pills, progress bars and slip thumbnails use 3px (`rounded.slot`). Buttons, the pager, choice tiles and the editor use 6px (`rounded.control`). Floating panels (the menu and the settings modal) use 8px (`rounded.panel`). Word boxes and word highlights use 2px so they sit tight on the type.
 
-Borders carry state. A 1px `rule-strong` stroke marks a quiet control at rest. A 2px ink stroke marks a field being edited in place, such as a title or speaker name. A 2px amber stroke marks queued status and the cloud warning. A 2px red stroke marks failure and danger. A 2px dashed stroke marks a switched-off drop slot. Editable text (the drop-slot options and speaker names) is marked with a dashed underline that turns solid on hover.
+Borders carry state. A 1px `rule-strong` stroke marks a quiet control at rest. A 2px ink stroke marks the open slip, the editor and a strong button. A 2px amber stroke marks Waiting. A 2px red stroke marks failure. A 3px dashed `on-action` outline marks a drop target while files are dragged over it.
 
 ## Components
 
 ### Buttons
-Buttons are plain, firm and labelled in the slot face.
-- **Shape:** gently softened corners (6px), at least 44px tall.
-- **Plate:** `action` fill with `on-action` text in Label type, 16px to 24px side padding, hover to `action-hover`. Use it for one action per screen only (see The One Plate Rule).
-- **Plate inverse:** the button on the drop slot. It reverses the plate, with an `on-action` fill and `action` text, fades to 0.88 opacity on hover, and gets a double focus ring (2px plate colour, then 5px `on-action`).
-- **Outline:** transparent with a 1px `rule-strong` stroke and ink text in Label Small. It fills with paper on hover. Icons sit to the left at 20px.
-- **Danger:** a red-tint fill with a 2px red stroke and red text. On hover it inverts to a solid red fill with sheet-coloured text.
-- **Icon buttons:** 44px squares. On the masthead they use a 1px `on-masthead-2` stroke and a 16% white wash on hover. On the page they use the plain variant with a `rule-strong` stroke and paper on hover.
-- **Download split:** a plate split into the action ("Download .txt") and a 44px chevron, divided by a 38% `on-action` hairline. The chevron opens the format menu, and the last format used becomes the default.
+- **Plate inverse** (on the drop plate): `on-action` fill with `action` text in Label type, 24px side padding, 0.88 opacity on hover, a double focus ring (2px plate colour, then 5px `on-action`).
+- **Plate** (Copy text on the desk): `action` fill, `on-action` text, hover to `action-hover`. Once per screen.
+- **Outline:** transparent with a 1px `rule-strong` stroke and ink text in Label Small, paper fill on hover, a 20px icon to the left. Download .txt, Download table (.csv), Add files, Edit text, the pager.
+- **Text button:** an underlined label with no stroke, for quiet actions such as Clear all and Undo my edits.
+- **Icon buttons:** 44px squares. On the masthead, a 1px `on-masthead-2` stroke and a 16% white wash on hover. On the desk, the More actions button uses `rule-strong` and paper on hover.
 
-### Chips
-- **Status pills:** 32px tall, 3px radius, uppercase Status type, with an optional 18px icon. Queued, processing, ready and failed each take their own form (see The Status-By-Form Rule). In setup rows an idle pill uses a 2px `rule-strong` outline.
-- **Speakers button and list:** one 44px outlined button, "Speakers · N", sits left of the ribbon track and opens a popover (dialog, Esc closes) listing every speaker by talk time with colour swatch, name, time and share, a rename action and a jump to their next turn. A filter field appears above 10 speakers. The ribbon draws at most six lanes: the top five speakers and one neutral "Others (N)" lane.
-- **Segmented radio groups:** language and speaker count are `role=radiogroup` bars of 44px segments with arrow-key selection. On sheets the chosen segment is filled with `selection`, set bold and ringed in `ink`; on the drop plate it reverses to `on-action` fill with `action` text and the rest outlined.
-- **Diarization note:** when the speaker count is implausible for the recording length, a plain note under the meeting header (alert-triangle icon in `next`, never a plate) offers to re-detect with a fixed number.
+### Status pills
+28px tall, 3px radius, uppercase Status type, a 16px icon. Waiting, Reading, Ready and Failed each take their own form (see The Status-By-Form Rule). They sit at the right of each slip.
 
-### Cards / Containers
-- **Corner Style:** 3px for listings, 8px for floating panels.
-- **Background:** sheet on paper. The readiness head is a plain sheet, not a plate.
-- **Shadow Strategy:** none at rest (see Elevation & Depth).
-- **Border:** a 1px `rule` frame, with `rule` hairlines between rows.
-- **Internal Padding:** schedule rows 12px by 16px. The summary and setup rows use 24px. The readiness head uses 32px by 48px.
+### The tray and slips (signature)
+The tray is a sheet with a head (Documents, the count in `ink-2`, and Add files), the list of slips, and a foot holding the privacy line (lock icon, "Nothing leaves this tab.") and Clear all. A slip is a 72px row: a 48px thumbnail of the first page cropped from the top, the file name (600 weight, one line, ellipsis), a Meta line (size and page count), and the status pill. The open slip fills with `selection` and gets a 2px inset ink stroke. A failed slip strikes its name through in red.
 
-### Inputs / Fields
-- **Style:** a sheet fill, 1px `rule-strong` stroke, 6px radius, 44px tall, in Body type. Selects hide the native arrow and draw a Lucide chevron.
-- **Focus:** a 3px amber outline at 2px offset, plus a 2px ink ring so it holds on white, paper and navy. The search box applies this to the whole box through `:focus-within`.
-- **In-place edit:** title and speaker inputs switch to a 2px ink stroke in the slot face. Enter or blur saves, and Esc cancels.
-- **Choice tiles:** a native radio inside a full-tile label. When selected, the tile gets an ink stroke plus a 1px ink inset.
-- **Error / Disabled:** errors are red text with a warning icon. Disabled controls drop to 0.45 to 0.6 opacity, and the locked drop slot goes to paper with a dashed outline.
+### The sheets (signature)
+Two sheets of the same build: a 56px sheet bar over a scrolling body.
+- **Original:** the bar holds "Original" and, for several pages, a pager (Page 1 of 2) with 44px previous and next buttons. The body is paper with the page image on `scan-ground`, and an absolutely positioned box for every word, in page percentages, so the boxes stay exact at any width. Boxes are invisible until marked doubtful or linked.
+- **Reading:** the bar holds the Text and Table tabs (a 3px ink underline marks the selected tab), the Mark doubtful words checkbox (scored engines only) and Edit text. The body shows the Text view, the Table view, or the editor. A stats line closes the sheet: "58 words · 95% average confidence · none marked for checking", or a plain statement when the text came from the PDF or the engine doesn't score itself.
+- **Editor:** a textarea in Reading type with a 2px ink stroke and Done / Cancel. Once saved, the edited text shows plainly with a note ("Edited by you…") and Undo my edits.
+- **Table view:** a grid with a `rule-strong` top line and `rule` row lines; number columns are right-aligned in tabular figures and never wrap. When no table is found, a plain note explains when one appears.
+
+### Progress and failure
+- **Progress card:** a sheet above the sheets with the stage in plain words ("Reading page 1 of 2") and a percentage in `ink-2`, over a 10px bar. The bar's fill is navy stripes that drift at 900ms; when the amount is unknown, the full bar stripes at 55% opacity.
+- **Failure band:** `on-air-soft` fill, a 2px red stroke, the reason in words ("Couldn't read this file: it is password-protected.") and a Try again button on a sheet fill.
+
+### Inputs and choices
+- **Choice tiles:** a native radio inside a full-tile label, a 1px `rule-strong` stroke, a 6px radius. Selected tiles get an ink stroke plus a 1px ink inset. A tile that can't be chosen (Enhanced without WebGPU) greys its name and says why beneath. Tiles may carry a Small slot-face tag line ("Florence-2 · 387 MB download, once · needs WebGPU").
+- **Focus:** a 3px amber outline at 2px offset, plus a 2px ink ring so it holds on white, paper and navy. Choice tiles take the ring on the whole tile through `:has(input:focus-visible)`.
 
 ### Navigation
-- **Masthead:** a sticky 64px navy bar. The NoteRecall wordmark (Title type) is on the left, with a "Back to schedule" outline link once a meeting is open. On the right are the BM/EN segmented toggle (pressed state inverts to white with navy text), the theme toggle and the Settings gear.
-- **Update indicator:** when a newer version exists, a quiet 44px outlined chip (download icon in amber, "Update available") sits left of the language toggle and links to `#settings/updates`; its accessible name carries the version ("Update available: version 0.2.0"). Below 720px it is icon-only. It is never a modal or a badge that nags, and it disappears once the app is current.
-- **Tabs:** Transcript and Summary share one hairline header with the search box. A tab is 44px tall in Label type with `ink-2` text, and the selected tab gets ink text and a 3px ink bottom bar.
-- **Settings modal:** a centred native dialog, 880px wide and at most 85vh, full-screen below 720px, over a 62% navy backdrop. A tab bar (General, Transcription, Speakers, Summary, Setup, Updates, About) is a `tablist` with roving tabindex and Left/Right/Home/End keys; it never wraps, scrolls sideways with scroll-snap when tabs overflow, scrolls the active tab into view and fades the edge that hides more. Only the panel scrolls. Sections inside a panel are divided by hairlines; every field autosaves and shows a saved/saving/not-saved state beside its section title. Hashes `#settings` and `#settings/<tab>` deep-link; closing restores the earlier route and returns focus to the gear. Speaker detection and Summary are lists of providers (name, description, Active / Not found / Standby pill) so a new model or key slots in as another row.
-
-### Updates tab
-The Updates tab is a settings section like the others, with no new components. It lists the current version and how the app was installed in a facts list, then one line of reassurance ("Your meetings, settings and downloaded models are kept."). A 44px outline "Check for updates" button reports "You're up to date" on a paper note, or, when a release exists, a sheet panel with a 2px `action` stroke: the heading "Version X is available", the single Plate button "Update now" (disabled and paper-toned with the reason beside it when an update cannot run), and the release notes as plain pre-wrapped text, never HTML. Applying swaps the panel for the same setup rows used by Setup (pending, processing, ready and failed pills) (get the new version, update packages, restart), then a spinner line "Restarting NoteRecall…" until the new version answers and the page reloads itself. Spinners stop under `prefers-reduced-motion`.
-
-### Speaker Ribbon (signature)
-The sticky ribbon is the audio player, drawn as an EPG lane grid. A 56px paper track with a `rule-strong` frame holds one lane per speaker. Lanes are 3 to 10px tall, a 70% hairline fill carrying blocks in the speaker colour. Faint vertical ticks with tabular Meta labels sit at round steps (1 to 120 min), at least 60px apart. A 3px On Air playhead with a 13px lamp crosses every lane and glides 220ms on the exponential ease-out. Clicking anywhere on the track seeks the audio and scrolls the transcript there. The current transcript line takes an 8% red wash with a 45% red inset stroke, and its time turns red.
-
-### Schedule Row (signature)
-The recording length in Time type, a Row Title with an inline 44px pencil edit, a meta line with date and time (`17 Sep 2026 · 17:31`), a quick-summary area (small slot-face label "Quick summary", then the gist clamped to two lines, or a muted "Not available yet" so every row has the same shape), and a status pill with, on ready rows, a 44px eye button that opens the meeting. The title of a ready row is its link, stretched over the whole row, and focus draws a 3px amber outline inset around the row. The processing row expands to show its stage, "about N min left" and a 10px striped bar. The stripes drift at 900ms, and the On Now group title carries a pulsing red lamp (1600ms). A failed row is struck through in red and shows its error message and a Retry outline button.
+- **Masthead:** the DocSnap wordmark (Heading type) on the left. On the right: the BM/EN segmented toggle (the pressed side inverts to white with navy text), the theme toggle and the Settings gear, all 44px.
+- **Settings modal:** a centred native dialog, 880px wide and at most 85vh, full-screen below 720px, over a 62% navy backdrop. A tab bar (General, Engine, About) is a `tablist` with arrow-key movement, scrolling sideways with faded edges if it ever overflows. Only the body scrolls. Sections are divided by hairlines, and every choice applies at once. `#settings` and `#settings/<tab>` deep-link; closing restores the earlier hash and returns focus to the gear.
+- **Engine section:** the two engine tiles, then the Enhanced download state: a Download 387 MB outline button with the note naming Hugging Face and jsDelivr, a progress bar with "Downloading: 120 MB of 387 MB", a failure note, or "Downloaded and stored in this browser." with Remove download.
 
 ### Motion
-Motion is quiet and functional. Hover and press changes take 140ms and UI movement 220ms, all on `cubic-bezier(0.16, 1, 0.3, 1)`. The only authored moment is the gliding playhead. Under `prefers-reduced-motion`, the stripes, lamps, spinners and transitions stop.
+Motion is quiet and functional. Hover and press changes take 140ms and UI movement 220ms, on `cubic-bezier(0.16, 1, 0.3, 1)`. The only continuous motion is the reading stripes (the progress bar at 900ms, the Reading pill at 1200ms), and only while work is really happening. Clicking a word scrolls the other sheet smoothly. Under `prefers-reduced-motion`, the stripes stop, transitions drop to nothing, and the scroll jumps.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** take every colour, size, space and duration from the custom properties in `static/css/tokens.css`, and define each new colour for both themes.
-- **Do** give each screen exactly one reversed plate, and switch competing plates off (as the locked drop slot does) rather than letting two coexist.
-- **Do** set times, durations and counts in Barlow Semi Condensed with tabular figures, right-aligned in columns.
-- **Do** show status by form as well as colour, and give failure a struck-through form plus a warning icon.
-- **Do** separate listings with 1px hairlines and keep slots at a 3px radius.
-- **Do** use vendored Lucide SVGs from `static/icons/` for every icon, at 18px to 24px.
+- **Do** keep the Original and the Reading equal: same sheet, same size, side by side, stacking only on narrow screens.
+- **Do** mark doubt in amber on both sheets at once, and let the user switch the marks off.
+- **Do** keep a page image on white (`--scan-ground`) in both themes.
+- **Do** give each screen exactly one reversed plate.
+- **Do** show status by form as well as colour, and give failure an icon or a struck-through form.
+- **Do** separate surfaces with 1px hairlines and keep paper at a 3px radius.
+- **Do** use vendored Lucide SVGs from `static/icons/` for every icon, at 16px to 24px (48px on the drop plate).
 - **Do** keep every clickable target at least 44px and every text size at least 14px.
 - **Do** put every string in both `static/i18n/en.json` and `ms.json`.
 
 ### Don't:
-- **Don't** use On Air red for decoration, emphasis or brand. It means live or failed.
-- **Don't** add a sidebar meeting list beside a white canvas, or SaaS stat cards. The schedule is the only meeting list.
-- **Don't** use monospace for UI text, numbers or labels. It is for commands, paths and code only.
-- **Don't** put eyebrow labels above headings, gradient text, or thick coloured side borders on callouts. The warning is an amber fill with a full outline.
+- **Don't** use red for doubt, emphasis or brand. Red means failed or destructive.
+- **Don't** shrink the original into a thumbnail or hide it behind a toggle; checking against it is the point.
+- **Don't** invert, tint or darken page images in dark mode.
+- **Don't** set the reading in monospace, even for a Courier receipt.
+- **Don't** add SaaS dashboard furniture: stat cards, hero metrics, upsell banners.
+- **Don't** put eyebrow labels above headings, gradient text, or thick coloured side borders on callouts.
 - **Don't** use emoji or Unicode glyphs as icons.
-- **Don't** shadow resting surfaces. Shadows belong only to menus and dialogs.
-- **Don't** load fonts, icons or scripts from a CDN.
+- **Don't** shadow resting surfaces. Shadows belong only to the menu and the modal.
+- **Don't** load fonts, icons or scripts from a CDN. The Enhanced model download is the one named exception, and it is opt-in.
