@@ -7,9 +7,10 @@
     Sits in the system tray. Press the hotkey (default Ctrl+Alt+O), drag a
     rectangle, and the text inside is recognised and copied to the clipboard.
 
-    Two engines, switchable from the tray menu:
-      Windows    - the OCR built into Windows (Windows.Media.Ocr). Default.
-      Tesseract  - open-source, 100+ languages. Needs Tesseract installed.
+    Pick the language from the dropdown in the result window; it is remembered.
+    Each language is read by the lightest engine that has it installed:
+      Windows    - the OCR built into Windows (Windows.Media.Ocr), preferred.
+      Tesseract  - open-source, 100+ languages, for anything Windows lacks.
 
     Privacy: both engines run entirely on this machine. Snipping makes no
     network calls and never writes screenshots to disk - the captured image
@@ -20,17 +21,15 @@
 .EXAMPLE
     .\SnipOCR.ps1                     # run in the tray
     .\SnipOCR.ps1 -Hotkey 'Ctrl+Shift+T'
-    .\SnipOCR.ps1 -Engine Tesseract -Language 'eng+chi_sim'
-    .\SnipOCR.ps1 -AddLanguage chi_sim, jpn, ara   # download Tesseract languages
+    .\SnipOCR.ps1 -AddLanguage kor, chi_sim, jpn   # download Tesseract languages
     .\SnipOCR.ps1 -Image receipt.jpg  # OCR an image file, print the text
+    .\SnipOCR.ps1 -Image menu.png -Language kor
     .\SnipOCR.ps1 -Install            # start with Windows + Start Menu entry
     .\SnipOCR.ps1 -Uninstall
 #>
 [CmdletBinding()]
 param(
     [string]$Hotkey = 'Ctrl+Alt+O',
-    [ValidateSet('Windows', 'Tesseract')]
-    [string]$Engine,
     [string]$Language,
     [string]$TesseractPath,
     [string[]]$AddLanguage,
@@ -44,16 +43,16 @@ $AppName = 'SnipOCR'
 
 # ----------------------------------------------------------------- settings --
 
-# Engine and language choices persist between runs; command-line values win.
+# The chosen language persists between runs; -Language wins for this run.
+# Stored as a language Id such as "windows:en-US" or "tesseract:kor".
 $SettingsPath = Join-Path $env:APPDATA "$AppName\settings.json"
-$Settings = @{ Engine = 'Windows'; Language = 'eng' }
+$Settings = @{ Language = '' }
 if (Test-Path $SettingsPath) {
     try {
         $saved = Get-Content $SettingsPath -Raw | ConvertFrom-Json
-        foreach ($k in 'Engine', 'Language') { if ($saved.$k) { $Settings[$k] = $saved.$k } }
+        if ($saved.Language) { $Settings.Language = $saved.Language }
     } catch { }
 }
-if ($Engine) { $Settings.Engine = $Engine }
 if ($Language) { $Settings.Language = $Language }
 
 function Save-Settings {
@@ -76,7 +75,8 @@ function Find-Tesseract {
 }
 $script:Tesseract = Find-Tesseract
 
-function Invoke-Tesseract([string[]]$arguments, [byte[]]$stdin) {
+# Starts Tesseract and feeds it stdin; Wait-Tesseract collects the output. Split so several can run at once.
+function Start-Tesseract([string[]]$arguments, [byte[]]$stdin) {
     if (Test-Path $UserTessdata) { $arguments = @('--tessdata-dir', $UserTessdata) + $arguments }
     $psi = New-Object System.Diagnostics.ProcessStartInfo $script:Tesseract
     $psi.Arguments = ($arguments | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' '
@@ -86,17 +86,74 @@ function Invoke-Tesseract([string[]]$arguments, [byte[]]$stdin) {
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
     $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
-    $p = [System.Diagnostics.Process]::Start($psi)
+    # .NET Framework writes the console input encoding's preamble (a UTF-8 BOM) to a
+    # redirected stdin as soon as the process starts, which corrupts the PNG. Use a
+    # BOM-less encoding while starting it.
+    $savedEncoding = [Console]::InputEncoding
+    try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+    try { $p = [System.Diagnostics.Process]::Start($psi) }
+    finally { try { [Console]::InputEncoding = $savedEncoding } catch { } }
+    $job = @{ Process = $p; Out = $p.StandardOutput.ReadToEndAsync(); Err = $p.StandardError.ReadToEndAsync() }
+    if ($stdin) { $p.StandardInput.BaseStream.Write($stdin, 0, $stdin.Length) }
+    $p.StandardInput.Close()
+    $job
+}
+
+function Wait-Tesseract($job) {
     try {
-        $out = $p.StandardOutput.ReadToEndAsync()
-        $err = $p.StandardError.ReadToEndAsync()
-        if ($stdin) { $p.StandardInput.BaseStream.Write($stdin, 0, $stdin.Length) }
-        $p.StandardInput.Close()
-        $p.WaitForExit()
-        if ($p.ExitCode -ne 0) { throw "Tesseract failed: $($err.Result.Trim())" }
-        $out.Result
+        $job.Process.WaitForExit()
+        if ($job.Process.ExitCode -ne 0) { throw "Tesseract failed: $($job.Err.Result.Trim())" }
+        $job.Out.Result
     }
-    finally { $p.Dispose() }
+    finally { $job.Process.Dispose() }
+}
+
+function Invoke-Tesseract([string[]]$arguments, [byte[]]$stdin) {
+    Wait-Tesseract (Start-Tesseract $arguments $stdin)
+}
+
+# Chinese/Japanese characters, kana and full-width punctuation: never a space between two of these.
+function Test-Unspaced([int]$c) {
+    ($c -ge 0x3000 -and $c -le 0x30FF) -or ($c -ge 0x3400 -and $c -le 0x9FFF) -or
+    ($c -ge 0xF900 -and $c -le 0xFAFF) -or ($c -ge 0xFF00 -and $c -le 0xFFEF)
+}
+
+# Turns Tesseract's TSV output into text plus a length-weighted mean confidence (0-100).
+# TSV splits Korean words into syllables and Chinese/Japanese into single characters, so
+# outside Latin text a space goes in only where the gap on screen looks like a word gap.
+function ConvertFrom-TesseractTsv([string]$tsv) {
+    $lines = [ordered]@{}
+    $lastBox = @{}
+    $chars = 0; $weighted = 0.0
+    foreach ($row in ($tsv -split '\r?\n' | Select-Object -Skip 1)) {
+        $f = $row -split "`t"
+        if ($f.Count -lt 12) { continue }
+        $word = $f[11].Trim()
+        $conf = [double]$f[10]
+        if ($conf -lt 0 -or -not $word) { continue }
+        $left = [int]$f[6]; $width = [int]$f[8]; $height = [int]$f[9]
+        $key = "$($f[2]).$($f[3]).$($f[4])"   # block.paragraph.line
+        if ($lines.Contains($key)) {
+            $prev = $lines[$key]
+            $box = $lastBox[$key]
+            $a = [int]$prev[-1]; $b = [int]$word[0]
+            $gap = $left - $box.Right
+            $sep = if ((Test-Unspaced $a) -and (Test-Unspaced $b)) { '' }
+                   elseif ($a -le 0x24F -and $b -le 0x24F) { ' ' }
+                   elseif ($gap -gt 0.25 * [Math]::Max($height, $box.Height)) { ' ' }
+                   else { '' }
+            $lines[$key] = "$prev$sep$word"
+        } else {
+            $lines[$key] = $word
+        }
+        $lastBox[$key] = @{ Right = $left + $width; Height = $height }
+        $chars += $word.Length
+        $weighted += $word.Length * $conf
+    }
+    [pscustomobject]@{
+        Text = @($lines.Values) -join "`r`n"
+        Confidence = $(if ($chars) { $weighted / $chars } else { 0 })
+    }
 }
 
 function Get-TesseractLanguages {
@@ -106,15 +163,21 @@ function Get-TesseractLanguages {
         ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'osd' } | Sort-Object)
 }
 
-function Invoke-TesseractOcr([System.Drawing.Bitmap]$bitmap) {
-    if (-not $script:Tesseract) {
-        throw 'Tesseract is not installed. Install it (winget install UB-Mannheim.TesseractOCR) or switch the engine back to Windows.'
-    }
+function Invoke-TesseractOcr([System.Drawing.Bitmap]$bitmap, [string]$code) {
+    if (-not $script:Tesseract) { throw 'Tesseract is not installed: winget install UB-Mannheim.TesseractOCR' }
     $ms = New-Object System.IO.MemoryStream
     try { $bitmap.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $png = $ms.ToArray() }
     finally { $ms.Dispose() }
-    $text = Invoke-Tesseract @('stdin', 'stdout', '-l', $Settings.Language, '--psm', '3') $png
-    ($text.Trim() -split '\r?\n') -join "`r`n"
+    # Reading English alongside rescues mixed text (brand names, prices) but garbles small
+    # pure-CJK text. So read both ways at once and keep whichever Tesseract is surer of.
+    # --psm 6 treats the snip as one block of text, which suits a hand-drawn selection.
+    $variants = @($code)
+    if ($code -ne 'eng') { $variants += "$code+eng" }
+    $jobs = foreach ($v in $variants) {
+        Start-Tesseract @('stdin', 'stdout', '-l', $v, '--psm', '6', '-c', 'tessedit_create_tsv=1') $png
+    }
+    $results = foreach ($job in $jobs) { ConvertFrom-TesseractTsv (Wait-Tesseract $job) }
+    ($results | Sort-Object Confidence -Descending | Select-Object -First 1).Text
 }
 
 if ($AddLanguage) {
@@ -126,11 +189,13 @@ if ($AddLanguage) {
     }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $ProgressPreference = 'SilentlyContinue'
-    foreach ($code in $AddLanguage) {
-        if ($code -notmatch '^[A-Za-z_]+$') { throw "'$code' is not a Tesseract language code (e.g. chi_sim, jpn, ara)." }
+    # Accept "kor, jpn" as one string too, as powershell -File passes lists.
+    foreach ($code in ($AddLanguage -split '[,\s]+' | Where-Object { $_ })) {
+        if ($code -notmatch '^[A-Za-z_]+$') { throw "'$code' is not a Tesseract language code (e.g. kor, chi_sim, jpn)." }
         $dest = Join-Path $UserTessdata "$code.traineddata"
         Write-Host "Downloading $code ..."
-        Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata/raw/main/$code.traineddata" -OutFile "$dest.part" -UseBasicParsing
+        # The "fast" models: a few MB each and the quickest to run.
+        Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/$code.traineddata" -OutFile "$dest.part" -UseBasicParsing
         Move-Item -Force "$dest.part" $dest
     }
     Write-Host "Installed languages: $((Get-TesseractLanguages) -join ', ')"
@@ -171,12 +236,13 @@ function Wait-WinRt($operation, [Type]$resultType) {
     $task.Result
 }
 
-function Invoke-WindowsOcr([System.Drawing.Bitmap]$bitmap) {
-    if (-not $script:WinEngine) {
-        $script:WinEngine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-        if (-not $script:WinEngine) {
-            throw 'No Windows OCR language is installed. Add one under Settings > Time & language > Language (with "Optical character recognition").'
-        }
+$script:WinEngines = @{}
+function Invoke-WindowsOcr([System.Drawing.Bitmap]$bitmap, $language) {
+    $engine = $script:WinEngines[$language.LanguageTag]
+    if (-not $engine) {
+        $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($language)
+        if (-not $engine) { throw "Windows OCR cannot read $($language.DisplayName)." }
+        $script:WinEngines[$language.LanguageTag] = $engine
     }
     $ms = New-Object System.IO.MemoryStream
     try {
@@ -185,20 +251,79 @@ function Invoke-WindowsOcr([System.Drawing.Bitmap]$bitmap) {
         $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
         $decoder = Wait-WinRt ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
         $soft = Wait-WinRt ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-        $result = Wait-WinRt ($script:WinEngine.RecognizeAsync($soft)) ([Windows.Media.Ocr.OcrResult])
+        $result = Wait-WinRt ($engine.RecognizeAsync($soft)) ([Windows.Media.Ocr.OcrResult])
         $soft.Dispose()
         ($result.Lines | ForEach-Object { $_.Text }) -join "`r`n"
     }
     finally { $ms.Dispose() }
 }
 
-function Read-Text([System.Drawing.Bitmap]$bitmap) {
-    if ($Settings.Engine -eq 'Tesseract') { Invoke-TesseractOcr $bitmap } else { Invoke-WindowsOcr $bitmap }
+# ---------------------------------------------------------------- languages --
+
+# Tesseract code -> display name, and the Windows OCR tag for the same language
+# (so a language both engines have is listed once, read by Windows).
+$TesseractLanguages = @{
+    eng = 'English', 'en'; kor = 'Korean', 'ko'; chi_sim = 'Chinese (Simplified)', 'zh-Hans'
+    chi_tra = 'Chinese (Traditional)', 'zh-Hant'; jpn = 'Japanese', 'ja'; rus = 'Russian', 'ru'
+    ara = 'Arabic', 'ar'; deu = 'German', 'de'; fra = 'French', 'fr'; spa = 'Spanish', 'es'
+    ita = 'Italian', 'it'; por = 'Portuguese', 'pt'; nld = 'Dutch', 'nl'; pol = 'Polish', 'pl'
+    tur = 'Turkish', 'tr'; ell = 'Greek', 'el'; ces = 'Czech', 'cs'; swe = 'Swedish', 'sv'
+    dan = 'Danish', 'da'; fin = 'Finnish', 'fi'; nor = 'Norwegian', 'nb'; hun = 'Hungarian', 'hu'
+    ron = 'Romanian', 'ro'; slk = 'Slovak', 'sk'; srp = 'Serbian (Cyrillic)', 'sr-Cyrl'
+    srp_latn = 'Serbian (Latin)', 'sr-Latn'; ukr = 'Ukrainian', ''; tha = 'Thai', ''
+    vie = 'Vietnamese', ''; hin = 'Hindi', ''; ben = 'Bengali', ''; tam = 'Tamil', ''
+    msa = 'Malay', ''; ind = 'Indonesian', ''; tgl = 'Tagalog', ''; heb = 'Hebrew', ''
+    fas = 'Persian', ''; urd = 'Urdu', ''; khm = 'Khmer', ''; lao = 'Lao', ''; mya = 'Burmese', ''
+    chi_sim_vert = 'Chinese (Simplified, vertical)', ''; chi_tra_vert = 'Chinese (Traditional, vertical)', ''
+    jpn_vert = 'Japanese (vertical)', ''; kor_vert = 'Korean (vertical)', ''
 }
 
-function Get-EngineLabel {
-    if ($Settings.Engine -eq 'Tesseract') { "Tesseract ($($Settings.Language))" } else { 'Windows OCR' }
+# Does Windows OCR language tag $tag (e.g. "zh-Hans-CN", "ko", "en-US") cover $wanted ("zh-Hans", "ko")?
+function Test-TagCovers([string]$tag, [string]$wanted) {
+    if (-not $wanted) { return $false }
+    $tag = $tag -replace '^zh-(CN|SG)$', 'zh-Hans' -replace '^zh-(TW|HK|MO)$', 'zh-Hant'
+    $tag -eq $wanted -or $tag.StartsWith("$wanted-")
 }
+
+# Everything that can be read right now, one entry per language.
+function Get-OcrLanguages {
+    $list = New-Object System.Collections.Generic.List[object]
+    $winTags = @()
+    foreach ($lang in [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages) {
+        $winTags += $lang.LanguageTag
+        $list.Add([pscustomobject]@{
+            Id = "windows:$($lang.LanguageTag)"; Name = $lang.DisplayName; Code = $lang.LanguageTag; Windows = $lang
+        })
+    }
+    foreach ($code in Get-TesseractLanguages) {
+        $known = $TesseractLanguages[$code]
+        if ($known -and ($winTags | Where-Object { Test-TagCovers $_ $known[1] })) { continue }
+        $list.Add([pscustomobject]@{
+            Id = "tesseract:$code"; Name = $(if ($known) { $known[0] } else { $code }); Code = $code; Windows = $null
+        })
+    }
+    @($list | Sort-Object Name)
+}
+
+function Update-Languages { $script:Languages = Get-OcrLanguages }
+
+# The chosen language, falling back to English. -Language may give an Id, a code or a name.
+function Get-CurrentLanguage {
+    $want = $Settings.Language
+    $pick = $script:Languages | Where-Object { $want -and ($_.Id -eq $want -or $_.Code -eq $want -or $_.Name -eq $want) } | Select-Object -First 1
+    if (-not $pick) { $pick = $script:Languages | Where-Object { $_.Code -in 'en-US', 'eng' } | Select-Object -First 1 }
+    if (-not $pick) { $pick = $script:Languages | Where-Object { $_.Code -like 'en*' } | Select-Object -First 1 }
+    if (-not $pick) { $pick = $script:Languages | Select-Object -First 1 }
+    if (-not $pick) { throw 'No OCR language is installed.' }
+    $pick
+}
+
+function Read-Text([System.Drawing.Bitmap]$bitmap) {
+    $lang = Get-CurrentLanguage
+    if ($lang.Windows) { Invoke-WindowsOcr $bitmap $lang.Windows } else { Invoke-TesseractOcr $bitmap $lang.Code }
+}
+
+Update-Languages
 
 # Both engines read small on-screen UI text noticeably better when it is enlarged first.
 function Get-OcrScale([int]$width, [int]$height) {
@@ -211,6 +336,12 @@ function Get-OcrScale([int]$width, [int]$height) {
 
 if ($Image) {
     # Photos and scans are usually large enough already; only screen snips get enlarged.
+    $lang = Get-CurrentLanguage
+    if ($Language -and $Language -notin $lang.Id, $lang.Code, $lang.Name) {
+        throw "Language '$Language' is not installed. Available: $(($script:Languages | ForEach-Object Code) -join ', ')"
+    }
+    # Print UTF-8 so Korean, Chinese etc. survive being piped or captured.
+    try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
     $bmp = New-Object System.Drawing.Bitmap (Resolve-Path $Image).Path
     try { Read-Text $bmp }
     finally { $bmp.Dispose() }
@@ -546,7 +677,7 @@ function ConvertTo-HotkeyCode([string]$text) {
 
 # --- result window: editable text, already on the clipboard ---
 $resultForm = New-Object System.Windows.Forms.Form -Property @{
-    Text = $AppName; Width = 520; Height = 320; TopMost = $true; KeyPreview = $true
+    Text = $AppName; Width = 580; Height = 320; TopMost = $true; KeyPreview = $true
     StartPosition = 'Manual'; MinimizeBox = $false; MaximizeBox = $false; ShowInTaskbar = $false
     FormBorderStyle = 'SizableToolWindow'
 }
@@ -559,8 +690,12 @@ $bar = New-Object System.Windows.Forms.FlowLayoutPanel -Property @{
 }
 $copyButton = New-Object System.Windows.Forms.Button -Property @{ Text = 'Copy'; Width = 90; Height = 28 }
 $againButton = New-Object System.Windows.Forms.Button -Property @{ Text = 'Snip again'; Width = 90; Height = 28 }
-$status = New-Object System.Windows.Forms.Label -Property @{ AutoSize = $true; Padding = '0,7,8,0'; ForeColor = 'DimGray' }
-$bar.Controls.AddRange(@($copyButton, $againButton, $status))
+# Picking a language saves it and starts a new snip right away.
+$langBox = New-Object System.Windows.Forms.ComboBox -Property @{
+    DropDownStyle = 'DropDownList'; Width = 190; Margin = '3,5,3,3'; MaxDropDownItems = 20
+}
+$status = New-Object System.Windows.Forms.Label -Property @{ AutoSize = $true; Padding = '0,7,4,0'; ForeColor = 'DimGray' }
+$bar.Controls.AddRange(@($copyButton, $againButton, $langBox, $status))
 $resultForm.Controls.AddRange(@($textBox, $bar))
 
 $resultForm.add_FormClosing({ param($s, $e)
@@ -570,16 +705,36 @@ $resultForm.add_KeyDown({ param($s, $e) if ($e.KeyCode -eq 'Escape') { $resultFo
 $copyButton.add_Click({
     if ($textBox.Text) { [System.Windows.Forms.Clipboard]::SetText($textBox.Text); $status.Text = 'Copied' }
 })
-$againButton.add_Click({ $resultForm.Hide(); Start-Snip })
+$againButton.add_Click({ Start-Snip })
+# SelectionChangeCommitted fires only for the user's own picks, not when the list is filled.
+$langBox.add_SelectionChangeCommitted({
+    $Settings.Language = $script:Languages[$langBox.SelectedIndex].Id
+    Save-Settings
+    Update-TrayText
+    # Let the dropdown close before the screen is frozen for the next snip.
+    $null = $resultForm.BeginInvoke([Action] { Start-Snip })
+})
+
+# Refill the list each time so languages added with -AddLanguage appear without a restart.
+function Update-LanguageBox {
+    Update-Languages
+    $current = Get-CurrentLanguage
+    $langBox.BeginUpdate()
+    $langBox.Items.Clear()
+    foreach ($lang in $script:Languages) { $null = $langBox.Items.Add($lang.Name) }
+    $langBox.SelectedIndex = [Array]::IndexOf(@($script:Languages | ForEach-Object Id), $current.Id)
+    $langBox.EndUpdate()
+}
 
 function Show-Result([string]$text, [System.Drawing.Rectangle]$near) {
     $textBox.Text = $text
     if ($text) {
         [System.Windows.Forms.Clipboard]::SetText($text)
-        $status.Text = "Copied to clipboard - $(Get-EngineLabel)"
+        $status.Text = 'Copied'
     } else {
-        $status.Text = "No text found - $(Get-EngineLabel)"
+        $status.Text = 'No text. Wrong language?'
     }
+    Update-LanguageBox
     # Place the window just below the selection, kept on the same monitor.
     $area = [System.Windows.Forms.Screen]::FromRectangle($near).WorkingArea
     $x = [Math]::Min([Math]::Max($near.Left, $area.Left), $area.Right - $resultForm.Width)
@@ -599,7 +754,12 @@ function Start-Snip {
     $script:Busy = $true
     $shot = $null; $overlay = $null; $crop = $null
     try {
-        $resultForm.Hide()
+        if ($resultForm.Visible) {
+            # Give the windows underneath a moment to repaint, so the result window isn't captured.
+            $resultForm.Hide()
+            [System.Windows.Forms.Application]::DoEvents()
+            Start-Sleep -Milliseconds 150
+        }
         $origin = [System.Windows.Forms.SystemInformation]::VirtualScreen.Location
         $shot = [SnipOcr.Native]::CaptureVirtualScreen()
         $overlay = New-Object SnipOcr.SnipOverlay $shot
@@ -626,67 +786,38 @@ $tray = New-Object System.Windows.Forms.NotifyIcon -Property @{
     Icon = [SnipOcr.Native]::MakeTrayIcon(); Visible = $true
 }
 
-if ($Settings.Engine -eq 'Tesseract' -and -not $script:Tesseract) {
-    $Settings.Engine = 'Windows'
-    $tray.ShowBalloonTip(5000, $AppName, 'Tesseract was not found, so the Windows engine is used.', 'Warning')
+function Update-TrayText {
+    $text = "$AppName ($Hotkey) - $((Get-CurrentLanguage).Name)"
+    $tray.Text = $text.Substring(0, [Math]::Min(63, $text.Length))   # tray tooltips are capped at 63 chars
 }
 
-$engineMenu = New-Object System.Windows.Forms.ToolStripMenuItem 'Engine'
-$windowsItem = $engineMenu.DropDownItems.Add('Windows (built-in)', $null, { Set-Engine 'Windows' })
-$tesseractItem = $engineMenu.DropDownItems.Add('Tesseract', $null, { Set-Engine 'Tesseract' })
-$langMenu = New-Object System.Windows.Forms.ToolStripMenuItem 'Tesseract languages'
-# Keep the list open while ticking several languages.
-$langMenu.DropDown.add_Closing({ param($s, $e) if ($e.CloseReason -eq 'ItemClicked') { $e.Cancel = $true } })
-$langMenu.add_DropDownOpening({ Update-LanguageMenu })
-
-function Update-Menu {
-    $windowsItem.Checked = $Settings.Engine -eq 'Windows'
-    $tesseractItem.Checked = $Settings.Engine -eq 'Tesseract'
-    $tesseractItem.Enabled = [bool]$script:Tesseract
-    $langMenu.Enabled = [bool]$script:Tesseract
-    $tray.Text = "$AppName ($Hotkey) - $(Get-EngineLabel)"   # tray tooltips are capped at 63 chars
-    if ($tray.Text.Length -gt 63) { $tray.Text = $tray.Text.Substring(0, 63) }
-}
-
-# Re-read on every open so languages added with -AddLanguage show up without a restart.
-function Update-LanguageMenu {
-    $chosen = $Settings.Language -split '\+'
+# Same choice as the result window's dropdown, for picking a language before snipping.
+$langMenu = New-Object System.Windows.Forms.ToolStripMenuItem 'Language'
+$langMenu.add_DropDownOpening({
+    Update-Languages
+    $current = Get-CurrentLanguage
     $langMenu.DropDownItems.Clear()
-    foreach ($code in Get-TesseractLanguages) {
-        $item = $langMenu.DropDownItems.Add($code, $null, { param($s, $e) Switch-Language $s.Text })
-        $item.Checked = $chosen -contains $code
+    foreach ($lang in $script:Languages) {
+        $item = $langMenu.DropDownItems.Add($lang.Name, $null, {
+            param($s, $e)
+            $Settings.Language = $s.Tag
+            Save-Settings
+            Update-TrayText
+        })
+        $item.Tag = $lang.Id
+        $item.Checked = $lang.Id -eq $current.Id
     }
-    if ($langMenu.DropDownItems.Count -eq 0) { $langMenu.DropDownItems.Add('(none installed)').Enabled = $false }
-}
-
-function Set-Engine([string]$name) {
-    $Settings.Engine = $name
-    Save-Settings
-    Update-Menu
-}
-
-# Tick/untick a language; at least one stays selected. The first ticked is tried first.
-function Switch-Language([string]$code) {
-    $langs = [System.Collections.Generic.List[string]]@($Settings.Language -split '\+' | Where-Object { $_ })
-    if ($langs.Contains($code)) { if ($langs.Count -gt 1) { $null = $langs.Remove($code) } }
-    else { $langs.Add($code) }
-    $Settings.Language = $langs -join '+'
-    Save-Settings
-    Update-Menu
-    foreach ($item in $langMenu.DropDownItems) { $item.Checked = $langs.Contains($item.Text) }
-}
+})
+$null = $langMenu.DropDownItems.Add('...')   # placeholder so the submenu arrow shows
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $null = $menu.Items.Add("Snip text  ($Hotkey)", $null, { Start-Snip })
 $null = $menu.Items.Add('Show last result', $null, { if ($textBox.Text) { $resultForm.Show(); $resultForm.Activate() } })
-$null = $menu.Items.Add('-')
-$null = $menu.Items.Add($engineMenu)
 $null = $menu.Items.Add($langMenu)
 $null = $menu.Items.Add('-')
 $null = $menu.Items.Add('Exit', $null, { [System.Windows.Forms.Application]::Exit() })
 $tray.ContextMenuStrip = $menu
-Update-Menu
-Update-LanguageMenu
+Update-TrayText
 $tray.add_MouseClick({ param($s, $e) if ($e.Button -eq 'Left') { Start-Snip } })
 
 # --- hotkey ---

@@ -24,27 +24,32 @@ You can also start it from a terminal, but then the terminal has to stay open:
 - **Ctrl+Alt+O** (or left-click the tray icon): the screen freezes. Drag a box around the text.
 - **Esc** or right-click cancels.
 - The text is copied to your clipboard and shown in a small window where you can edit it. Press Esc to close the window.
+- **Wrong language?** Pick another one from the dropdown next to **Snip again**. SnipOCR starts a new snip in that language straight away, and keeps using it until you pick another. The default is English. You can also set the language before snipping: right-click the tray icon and choose **Language**.
 
 Options:
 
 ```powershell
 .\SnipOCR.ps1 -Hotkey 'Ctrl+Shift+T'   # Alt / Ctrl / Shift / Win + any key
-.\SnipOCR.ps1 -Engine Tesseract -Language 'eng+chi_sim'
 .\SnipOCR.ps1 -Image photo.jpg         # OCR an image file, print the text
+.\SnipOCR.ps1 -Image menu.png -Language kor
 .\SnipOCR.ps1 -Install                 # start with Windows + Start Menu entry
 .\SnipOCR.ps1 -Uninstall
 ```
 
 If PowerShell blocks the script, run it with `powershell -ExecutionPolicy Bypass -File .\SnipOCR.ps1`.
 
-## Engines and languages
+## Languages
 
-Pick the engine from the tray menu: right-click the icon and open **Engine**. Your choice is saved in `%APPDATA%\SnipOCR\settings.json`.
+The dropdown lists every language installed in either of two lightweight engines. You don't choose the engine: SnipOCR picks one for each language. Your choice is saved in `%APPDATA%\SnipOCR\settings.json`.
 
-| Engine | Languages | Notes |
+| Engine | Used for | How to add a language |
 |---|---|---|
-| **Windows** (default) | The languages installed under **Settings → Time & language → Language & region** that include "Optical character recognition" | Built in, nothing to install |
-| **Tesseract** | 100+ (Chinese, Japanese, Korean, Arabic, Thai, Tamil, Hindi, Malay, …) | Free and open-source |
+| **Windows OCR** (built in) | Any language with a Windows OCR pack. It's preferred because it's the quickest. | **Settings → Time & language → Language & region**: add the language, including "Optical character recognition". Needs admin. Covers about 25 languages, including Korean, Chinese and Japanese. |
+| **Tesseract** | Everything else: 100+ languages, including Thai, Vietnamese, Hindi, Tamil and vertical Chinese/Japanese | `-AddLanguage` (below). No admin needed. |
+
+If both engines have a language, it appears once and Windows OCR reads it.
+
+For Tesseract languages, SnipOCR reads each snip two ways at once: the language alone, and the language plus English. It keeps whichever result Tesseract is more confident about. Reading English alongside is needed for mixed text such as "Galaxy S24 가격: 1,200,000원", but it garbles small text that is purely Chinese or Korean. In tests with Korean and Chinese at screen sizes, picking by confidence chose the better result every time.
 
 Install Tesseract once (the installer asks for admin rights):
 
@@ -52,15 +57,15 @@ Install Tesseract once (the installer asks for admin rights):
 winget install UB-Mannheim.TesseractOCR
 ```
 
-Add languages with their [Tesseract codes](https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html), for example `chi_sim`, `chi_tra`, `jpn`, `kor`, `ara`, `tha`, `tam`, `hin`, `msa`:
+Add languages with their [Tesseract codes](https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html), for example `kor` (Korean), `chi_sim` (Chinese, Simplified), `chi_tra` (Chinese, Traditional), `jpn`, `tha`, `vie`, `hin`, `tam`, `msa`:
 
 ```powershell
-.\SnipOCR.ps1 -AddLanguage chi_sim, jpn, msa
+.\SnipOCR.ps1 -AddLanguage kor, chi_sim, chi_tra
 ```
 
-The language files go to `%LOCALAPPDATA%\SnipOCR\tessdata`, so adding them doesn't need admin rights. Then tick the languages you want under **Tesseract languages** in the tray menu. Tick only the languages you need: each extra one makes OCR slower and can lower accuracy.
+SnipOCR downloads Tesseract's small, fast models, a few MB each. They go to `%LOCALAPPDATA%\SnipOCR\tessdata`, so adding them doesn't need admin rights. New languages appear in the dropdown the next time the result window opens.
 
-Downloading a language file is the only time the app goes online, and it happens only when you run `-AddLanguage`. Snipping never touches the network with either engine. For Tesseract, the image is passed in memory through a pipe and never saved as a file.
+Downloading a language file is the only time the app goes online, and it happens only when you run `-AddLanguage`. Snipping never touches the network. For Tesseract, the image is passed in memory through a pipe and never saved as a file.
 
 ## Limits
 
