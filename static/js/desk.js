@@ -364,6 +364,7 @@ export function registerDesk(Alpine) {
       const many = count > 1;
       const vars = { page: num(p?.page || 1), count: num(count) };
       if (!p || p.stage === "opening") return many ? t("progress.opening", vars) : t("progress.opening1");
+      if (p.stage === "turning") return many ? t("progress.turning", vars) : t("progress.turning1");
       if (p.stage === "preparing") return t((d.reread || Alpine.store("engine").choice) === "enhanced" ? "progress.preparing.enhanced" : "progress.preparing");
       return many ? t("progress.reading", vars) : t("progress.reading1");
     },

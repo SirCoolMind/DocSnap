@@ -3,6 +3,20 @@
 What changed in each version of DocSnap, newest first. The version you have is shown in
 **Settings (gear icon) → About**.
 
+## Unreleased
+
+- Photos taken sideways or upside down are turned upright before reading, with either engine, and
+  a receipt photographed a few degrees off level is straightened. The page is shown the way it was
+  read.
+- The Standard engine judges light and dark around each spot instead of across the whole page, so
+  shadows, tinted paper and faint print read far better.
+- When the first reading misses lines that are plainly on the page, as with faded print, the
+  Standard engine reads the page again with settings for faint print and keeps the better reading.
+- Stray bars that the edge of the paper or a shadow left in the text are dropped.
+- The Enhanced engine reads only the part of the photo that holds text, so a small receipt on a
+  big table isn't squeezed down with the table, and it no longer gets stuck repeating a word or a
+  row of stars and losing the rest of the page.
+
 ## 0.1.0
 
 The first version.

@@ -73,6 +73,8 @@ scans, go through the engine.
 Reads well:
 
 - Printed receipts and invoices, including thermal-paper receipts with the price on the right.
+- Photos taken sideways, upside down or a few degrees off level: DocSnap turns the page upright
+  and straightens it before reading, and shows it the way it read it.
 - Screenshots, scanned letters, forms and ID cards.
 - PDFs, whether saved from an app (exact text) or scanned.
 
@@ -85,8 +87,11 @@ Known limits:
   lines mixed together, one line at a time across the page.
 - **Tables** are found only when the lines line up in columns. There is no detection of drawn
   grid lines, and cells that wrap onto several lines may split into extra rows.
-- **Photos** read best flat, sharp and evenly lit. Strong angles, curls and glare cost accuracy;
-  the Enhanced engine handles them better.
+- **Photos** read best flat, sharp and evenly lit. Curled paper, steep angles (the paper leaning
+  away from the camera) and glare cost accuracy. Shadows and faded print are handled, but a deep
+  shadow across small print can still lose a figure.
+- A page needs a few lines of printed text for DocSnap to tell which way up it is. A photo with
+  only a word or two is read as it is.
 - Very large photos are scaled down to 4000 pixels on the long side.
 
 Always check numbers, names and ID numbers against the original before you rely on them.

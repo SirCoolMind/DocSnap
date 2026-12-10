@@ -48,6 +48,8 @@
   "progress.waiting": "Menunggu giliran",
   "progress.opening": "Membuka halaman {page} daripada {count}",
   "progress.opening1": "Membuka fail",
+  "progress.turning": "Menyemak arah halaman {page}",
+  "progress.turning1": "Menyemak arah halaman",
   "progress.preparing": "Menyediakan pembaca (kali pertama mengambil beberapa saat)",
   "progress.preparing.enhanced": "Memuatkan enjin Dipertingkat ke kad grafik",
   "progress.reading": "Membaca halaman {page} daripada {count}",

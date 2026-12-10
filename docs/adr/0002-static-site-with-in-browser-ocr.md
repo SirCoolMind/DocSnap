@@ -42,7 +42,16 @@ OCR engines now run fully in the browser:
 6. **Layout is shared code.** Every engine returns lines of word boxes. `static/js/layout.js`
    turns them into rows, cells, paragraphs and an optional table, the same way for each engine.
    It is pure, so `node --test` covers it.
-7. **Nothing is stored.** Documents live only in tab memory and go when the tab closes.
+7. **Pages are turned upright before either engine reads them** (`static/js/upright.js`). Phone
+   photos of receipts often arrive sideways, upside down or tilted, and neither engine reads those.
+   The direction of the lines and the tilt come from the shapes of the letters, measured in plain
+   JavaScript; whether the page is upside down comes from Tesseract reading a strip both ways round.
+   Tesseract reads with Sauvola thresholding, which judges each pixel against its neighbourhood, so
+   shadows and tinted paper don't wipe out the text. When a reading misses letters the shape
+   analysis can see (faded print), the page is read once more with a lower ink threshold and the
+   more confident reading kept. Florence-2 reads only the part of the page that holds text, and
+   blocks long repeated runs in its output, which is how it otherwise gets stuck in a loop.
+8. **Nothing is stored.** Documents live only in tab memory and go when the tab closes.
    `localStorage` keeps only the language, theme and engine choice.
 
 ## Consequences
@@ -53,6 +62,10 @@ OCR engines now run fully in the browser:
   `start.bat` offers to install on Windows.
 - The repo carries about 22 MB of vendored files. Updating a library means replacing its folder
   in `static/vendor/` and the version noted in the README.
+- Tesseract starts even when the Enhanced engine reads, because it judges which way up the page is.
+  It is local and small, so this costs a second or two the first time, and no download.
+- A turned page is shown as turned, re-encoded from the canvas, so its word boxes line up. Pages
+  that were already upright are shown from the original file.
 - The Enhanced engine depends on Hugging Face and jsDelivr being reachable the first time. If
   either changes its URLs, the download breaks while Standard keeps working. The pinned revision
   keeps cached files valid.

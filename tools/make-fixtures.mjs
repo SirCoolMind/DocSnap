@@ -35,6 +35,16 @@ await page.addStyleTag({ content: `
 await page.addStyleTag({ content: "body{zoom:1.6}" });
 await page.screenshot({ path: out("receipt-photo.jpg"), type: "jpeg", quality: 78, clip: { x: 0, y: 0, width: 1000, height: 1600 } });
 
+// The photo saved on its side, as phones do: a quarter turn anticlockwise and a little more, so the
+// lines also sit about 4 degrees off level once it is turned back.
+await page.setContent(`<html><body style="margin:0">
+  <div id="side" style="position:relative;width:1660px;height:1080px;overflow:hidden;background:#7d7469">
+    <img src="${pathToFileURL(out("receipt-photo.jpg")).href}"
+      style="position:absolute;left:330px;top:-260px;width:1000px;height:1600px;transform:rotate(-92deg)">
+  </div></body></html>`);
+await page.waitForLoadState("load");
+await page.locator("#side").screenshot({ path: out("receipt-sideways.jpg"), type: "jpeg", quality: 82 });
+
 // A PDF with a real text layer.
 await page.goto(src("invoice.html"));
 await page.pdf({ path: out("invoice.pdf"), format: "A4", printBackground: true });
@@ -46,4 +56,4 @@ await page.waitForLoadState("load");
 await page.pdf({ path: out("receipt-scan.pdf"), format: "A4" });
 
 await browser.close();
-console.log(`Wrote receipt.png, receipt-photo.jpg, invoice.pdf and receipt-scan.pdf to ${OUT}`);
+console.log(`Wrote receipt.png, receipt-photo.jpg, receipt-sideways.jpg, invoice.pdf and receipt-scan.pdf to ${OUT}`);

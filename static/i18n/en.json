@@ -48,6 +48,8 @@
   "progress.waiting": "Waiting its turn",
   "progress.opening": "Opening page {page} of {count}",
   "progress.opening1": "Opening the file",
+  "progress.turning": "Checking which way up page {page} is",
+  "progress.turning1": "Checking which way up it is",
   "progress.preparing": "Getting the reader ready (the first time takes a few seconds)",
   "progress.preparing.enhanced": "Loading the Enhanced engine onto the graphics card",
   "progress.reading": "Reading page {page} of {count}",

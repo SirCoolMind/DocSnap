@@ -2,6 +2,8 @@
 // On first use the browser downloads the model from Hugging Face and the ONNX runtime from jsDelivr,
 // then keeps both in its cache. Only model files travel: the documents themselves never leave the tab.
 
+import { textAreaOf } from "../upright.js";
+
 const MODEL = "onnx-community/Florence-2-base-ft";
 const REVISION = "e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f";   // pinned, so the cache and results stay stable
 // fp16 where precision matters (vision, embeddings), 4-bit for the text encoder and decoder.
@@ -10,6 +12,7 @@ const ONNX_FILES = Object.entries(DTYPE).map(([part, dtype]) => `onnx/${part}_${
 const MODEL_BYTES = 357.2e6 + 2.7e6;    // the four ONNX files above + tokenizer and configs
 export const DOWNLOAD_BYTES = MODEL_BYTES + 26.9e6;   // + ONNX runtime WASM
 const TASK = "<OCR_WITH_REGION>";
+const NO_REPEAT = 10;                   // a run of this many tokens may not come out twice
 const CACHE = "transformers-cache";     // Transformers.js' browser cache (env.cacheKey)
 
 const fileUrl = (path) => `https://huggingface.co/${MODEL}/resolve/${REVISION}/${path}`;
@@ -103,11 +106,19 @@ export function tilesOf(width, height) {
 }
 
 // Read one page. Florence-2 gives a box per line of text and no per-word confidence.
+// Only the part of the page that holds text is read: a receipt photographed on a table would otherwise
+// be squeezed into 768 x 768 along with the table.
 export async function recognize(canvas, { onProgress } = {}) {
   if (!model) onProgress?.({ stage: "preparing", progress: null });
   await load();
-  const tall = canvas.height >= canvas.width;
-  const tiles = tilesOf(canvas.width, canvas.height);
+  const area = textAreaOf(canvas) || { x0: 0, y0: 0, x1: canvas.width, y1: canvas.height };
+  const tall = area.y1 - area.y0 >= area.x1 - area.x0;
+  const tiles = tilesOf(area.x1 - area.x0, area.y1 - area.y0).map((t) => ({
+    ...t,
+    x: t.x + area.x0,
+    y: t.y + area.y0,
+    keep: t.keep.map((k) => k + (tall ? area.y0 : area.x0)),
+  }));
   const lines = [];
   for (const [k, tile] of tiles.entries()) {
     onProgress?.({ stage: "reading", progress: tiles.length > 1 ? k / tiles.length : null });
@@ -117,8 +128,10 @@ export async function recognize(canvas, { onProgress } = {}) {
     crop.getContext("2d").drawImage(canvas, tile.x, tile.y, tile.w, tile.h, 0, 0, tile.w, tile.h);
     const image = lib.RawImage.fromCanvas(crop);
     const inputs = await processor(image, TASK);
-    // Greedy decoding without n-gram blocking: a receipt repeats prices like "5.50" on purpose.
-    const ids = await model.generate({ ...inputs, max_new_tokens: 1024, num_beams: 1, do_sample: false, no_repeat_ngram_size: 0 });
+    // Greedy decoding. A receipt repeats short runs like "5.50" on purpose, so only long runs are blocked:
+    // they are how the model gets stuck ("KASI KASI KASI...", a row of stars) and loses the rest of the
+    // tile. Each line ends in its own box tokens, so real lines almost never repeat that long a run.
+    const ids = await model.generate({ ...inputs, max_new_tokens: 1024, num_beams: 1, do_sample: false, no_repeat_ngram_size: NO_REPEAT });
     const raw = processor.batch_decode(ids, { skip_special_tokens: false })[0];
     const out = processor.post_process_generation(raw, TASK, image.size)[TASK];
     out.labels.forEach((label, i) => {
