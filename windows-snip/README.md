@@ -6,7 +6,7 @@ A Snipping Tool–style app for text: press a hotkey, drag a box, and the text i
 
 - Both engines run fully offline: the OCR built into Windows (`Windows.Media.Ocr`) and the optional Tesseract.
 - Snipping makes no network calls. The only download is `-AddLanguage`, and only when you run it.
-- Screenshots stay in memory and are never written to disk.
+- Screenshots stay in memory and are never written to disk. The last snip is kept in memory so you can re-read it in another language. It's discarded when you take the next snip or quit.
 - It's one readable PowerShell script with nothing to download or install.
 
 ## Use
@@ -24,7 +24,7 @@ You can also start it from a terminal, but then the terminal has to stay open:
 - **Ctrl+Alt+O** (or left-click the tray icon): the screen freezes. Drag a box around the text.
 - **Esc** or right-click cancels.
 - The text is copied to your clipboard and shown in a small window where you can edit it. Press Esc to close the window.
-- **Wrong language?** Pick another one from the dropdown next to **Snip again**. SnipOCR starts a new snip in that language straight away, and keeps using it until you pick another. The default is English. You can also set the language before snipping: right-click the tray icon and choose **Language**.
+- **Wrong language?** Pick another one from the dropdown next to **Snip again**. SnipOCR reads the same snip again in that language, with no need to snip again. It keeps using that language until you pick another. The default is English. You can also set the language before snipping: right-click the tray icon and choose **Language**.
 
 Options:
 
@@ -60,7 +60,7 @@ winget install UB-Mannheim.TesseractOCR
 Add languages with their [Tesseract codes](https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html), for example `kor` (Korean), `chi_sim` (Chinese, Simplified), `chi_tra` (Chinese, Traditional), `jpn`, `tha`, `vie`, `hin`, `tam`, `msa`:
 
 ```powershell
-.\SnipOCR.ps1 -AddLanguage kor, chi_sim, chi_tra
+.\SnipOCR.ps1 -AddLanguage kor, chi_sim, chi_tra, jpn
 ```
 
 SnipOCR downloads Tesseract's small, fast models, a few MB each. They go to `%LOCALAPPDATA%\SnipOCR\tessdata`, so adding them doesn't need admin rights. New languages appear in the dropdown the next time the result window opens.

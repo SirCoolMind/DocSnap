@@ -14,8 +14,9 @@
 
     Privacy: both engines run entirely on this machine. Snipping makes no
     network calls and never writes screenshots to disk - the captured image
-    lives only in memory (Tesseract receives it over a pipe) and is discarded
-    after recognition. The only network access is -AddLanguage, which you run
+    lives only in memory (Tesseract receives it over a pipe). The last snip is
+    kept in memory so another language can re-read it, and is discarded at the
+    next snip or on exit. The only network access is -AddLanguage, which you run
     yourself to download a Tesseract language model.
 
 .EXAMPLE
@@ -690,7 +691,7 @@ $bar = New-Object System.Windows.Forms.FlowLayoutPanel -Property @{
 }
 $copyButton = New-Object System.Windows.Forms.Button -Property @{ Text = 'Copy'; Width = 90; Height = 28 }
 $againButton = New-Object System.Windows.Forms.Button -Property @{ Text = 'Snip again'; Width = 90; Height = 28 }
-# Picking a language saves it and starts a new snip right away.
+# Picking a language saves it and re-reads the same snip in that language.
 $langBox = New-Object System.Windows.Forms.ComboBox -Property @{
     DropDownStyle = 'DropDownList'; Width = 190; Margin = '3,5,3,3'; MaxDropDownItems = 20
 }
@@ -711,8 +712,8 @@ $langBox.add_SelectionChangeCommitted({
     $Settings.Language = $script:Languages[$langBox.SelectedIndex].Id
     Save-Settings
     Update-TrayText
-    # Let the dropdown close before the screen is frozen for the next snip.
-    $null = $resultForm.BeginInvoke([Action] { Start-Snip })
+    # Let the dropdown close first, then re-read the same snip in the new language.
+    $null = $resultForm.BeginInvoke([Action] { Read-LastSnip })
 })
 
 # Refill the list each time so languages added with -AddLanguage appear without a restart.
@@ -766,6 +767,9 @@ function Start-Snip {
         if ($overlay.ShowDialog() -ne 'OK') { return }
         $sel = $overlay.Selection
         $crop = [SnipOcr.Native]::Crop($shot, $sel, (Get-OcrScale $sel.Width $sel.Height))
+        # Keep this snip (in memory only) so picking another language can re-read it.
+        if ($script:LastCrop) { $script:LastCrop.Dispose() }
+        $script:LastCrop = $crop
         $text = Read-Text $crop
         $sel.Offset($origin)   # bitmap coordinates -> screen coordinates
         Show-Result $text $sel
@@ -775,8 +779,36 @@ function Start-Snip {
     }
     finally {
         if ($overlay) { $overlay.Dispose() }
-        if ($crop) { $crop.Dispose() }
         if ($shot) { $shot.Dispose() }
+        $script:Busy = $false
+    }
+}
+
+# Reads the last snip again in the newly chosen language, in place.
+function Read-LastSnip {
+    if ($script:Busy -or -not $script:LastCrop) { return }
+    $script:Busy = $true
+    $status.Text = 'Reading...'
+    $resultForm.UseWaitCursor = $true
+    [System.Windows.Forms.Application]::DoEvents()
+    try {
+        $text = Read-Text $script:LastCrop
+        $textBox.Text = $text
+        if ($text) {
+            [System.Windows.Forms.Clipboard]::SetText($text)
+            $status.Text = 'Copied'
+        } else {
+            $status.Text = 'No text. Wrong language?'
+        }
+        $textBox.Focus() | Out-Null
+        $textBox.SelectAll()
+    }
+    catch {
+        $status.Text = 'Failed'
+        $tray.ShowBalloonTip(4000, $AppName, "OCR failed: $($_.Exception.Message)", 'Error')
+    }
+    finally {
+        $resultForm.UseWaitCursor = $false
         $script:Busy = $false
     }
 }
@@ -803,6 +835,8 @@ $langMenu.add_DropDownOpening({
             $Settings.Language = $s.Tag
             Save-Settings
             Update-TrayText
+            # If the last result is on screen, re-read it in the new language as well.
+            if ($resultForm.Visible) { Update-LanguageBox; Read-LastSnip }
         })
         $item.Tag = $lang.Id
         $item.Checked = $lang.Id -eq $current.Id
@@ -835,6 +869,7 @@ try {
 }
 finally {
     $hk.Dispose()
+    if ($script:LastCrop) { $script:LastCrop.Dispose() }
     $tray.Visible = $false
     $tray.Dispose()
     $mutex.ReleaseMutex()
