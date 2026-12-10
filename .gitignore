@@ -24,6 +24,7 @@ package-lock.json
 # ---- editors / OS --------------------------------------------------------
 .vscode/
 .idea/
+.claude/
 *.swp
 Thumbs.db
 Desktop.ini
