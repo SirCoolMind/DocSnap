@@ -146,21 +146,6 @@ function Get-ShortcutPaths {
     )
 }
 
-if ($Install) {
-    $shell = New-Object -ComObject WScript.Shell
-    foreach ($path in Get-ShortcutPaths) {
-        $lnk = $shell.CreateShortcut($path)
-        # Go through the .vbs launcher so no console window flashes up.
-        $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
-        $lnk.Arguments = "`"$PSScriptRoot\SnipOCR.vbs`" -Hotkey `"$Hotkey`""
-        $lnk.WorkingDirectory = $PSScriptRoot
-        $lnk.Description = 'Select a screen region and copy its text (offline OCR)'
-        $lnk.Save()
-        Write-Host "Created $path"
-    }
-    return
-}
-
 if ($Uninstall) {
     foreach ($path in Get-ShortcutPaths) {
         if (Test-Path $path) { Remove-Item $path; Write-Host "Removed $path" }
@@ -271,18 +256,82 @@ namespace SnipOcr {
             return bmp;
         }
 
-        public static Icon MakeTrayIcon() {
-            using (var bmp = new Bitmap(32, 32))
+        // The app's logo: a blue tile with snip-selection corner brackets around a "T".
+        public static Bitmap DrawLogo(int size) {
+            var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(bmp)) {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-                using (var bg = new SolidBrush(Color.FromArgb(0, 120, 215))) g.FillRectangle(bg, 0, 0, 32, 32);
-                using (var pen = new Pen(Color.White, 2) { DashStyle = DashStyle.Dash }) g.DrawRectangle(pen, 3, 3, 25, 25);
-                using (var font = new Font("Segoe UI", 15, FontStyle.Bold, GraphicsUnit.Pixel))
+                float s = size, r = s * 0.22f;
+                using (var tile = new GraphicsPath()) {
+                    tile.AddArc(0, 0, r * 2, r * 2, 180, 90);
+                    tile.AddArc(s - r * 2 - 1, 0, r * 2, r * 2, 270, 90);
+                    tile.AddArc(s - r * 2 - 1, s - r * 2 - 1, r * 2, r * 2, 0, 90);
+                    tile.AddArc(0, s - r * 2 - 1, r * 2, r * 2, 90, 90);
+                    tile.CloseFigure();
+                    using (var bg = new LinearGradientBrush(new PointF(0, 0), new PointF(0, s),
+                        Color.FromArgb(32, 146, 236), Color.FromArgb(0, 96, 186)))
+                        g.FillPath(bg, tile);
+                }
+                // Brackets turn to mush below 24px, so tiny sizes get just a bigger "T".
+                bool brackets = size >= 24;
+                float pad = s * 0.17f, arm = s * 0.22f, w = Math.Max(1.5f, s / 14f);
+                float a = pad, b = s - pad;
+                if (brackets) using (var pen = new Pen(Color.White, w) { StartCap = LineCap.Square, EndCap = LineCap.Square }) {
+                    g.DrawLines(pen, new[] { new PointF(a, a + arm), new PointF(a, a), new PointF(a + arm, a) });
+                    g.DrawLines(pen, new[] { new PointF(b - arm, a), new PointF(b, a), new PointF(b, a + arm) });
+                    g.DrawLines(pen, new[] { new PointF(b, b - arm), new PointF(b, b), new PointF(b - arm, b) });
+                    g.DrawLines(pen, new[] { new PointF(a + arm, b), new PointF(a, b), new PointF(a, b - arm) });
+                }
+                using (var font = new Font("Segoe UI", s * (brackets ? 0.46f : 0.78f), FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    g.DrawString("T", font, Brushes.White, new RectangleF(0, 0, 32, 32), sf);
-                return Icon.FromHandle(bmp.GetHicon());
+                    g.DrawString("T", font, Brushes.White, new RectangleF(0, s * 0.02f, s, s), sf);
             }
+            return bmp;
+        }
+
+        public static Icon MakeTrayIcon() {
+            using (var bmp = DrawLogo(SystemInformation.SmallIconSize.Width)) return Icon.FromHandle(bmp.GetHicon());
+        }
+
+        // Multi-size .ico: 256px as PNG, smaller sizes as 32-bit DIBs, which every Windows component reads.
+        public static void WriteIco(string path, int[] sizes) {
+            var images = new byte[sizes.Length][];
+            for (int i = 0; i < sizes.Length; i++)
+                using (var bmp = DrawLogo(sizes[i]))
+                using (var ms = new System.IO.MemoryStream()) {
+                    if (sizes[i] >= 256) bmp.Save(ms, ImageFormat.Png);
+                    else WriteDib(ms, bmp);
+                    images[i] = ms.ToArray();
+                }
+            using (var w = new System.IO.BinaryWriter(System.IO.File.Create(path))) {
+                w.Write((short)0); w.Write((short)1); w.Write((short)sizes.Length);
+                int offset = 6 + 16 * sizes.Length;
+                for (int i = 0; i < sizes.Length; i++) {
+                    w.Write((byte)(sizes[i] >= 256 ? 0 : sizes[i]));
+                    w.Write((byte)(sizes[i] >= 256 ? 0 : sizes[i]));
+                    w.Write((byte)0); w.Write((byte)0);
+                    w.Write((short)1); w.Write((short)32);
+                    w.Write(images[i].Length); w.Write(offset);
+                    offset += images[i].Length;
+                }
+                foreach (var img in images) w.Write(img);
+            }
+        }
+
+        static void WriteDib(System.IO.Stream stream, Bitmap bmp) {
+            int n = bmp.Width, maskStride = ((n + 31) / 32) * 4;
+            var w = new System.IO.BinaryWriter(stream);
+            w.Write(40); w.Write(n); w.Write(n * 2);           // header; height covers colour + mask
+            w.Write((short)1); w.Write((short)32); w.Write(0);  // planes, bpp, BI_RGB
+            w.Write(n * n * 4); w.Write(0); w.Write(0); w.Write(0); w.Write(0);
+            for (int y = n - 1; y >= 0; y--)                    // bottom-up BGRA rows
+                for (int x = 0; x < n; x++) {
+                    Color c = bmp.GetPixel(x, y);
+                    w.Write(c.B); w.Write(c.G); w.Write(c.R); w.Write(c.A);
+                }
+            w.Write(new byte[maskStride * n]);                  // AND mask unused with alpha
+            w.Flush();
         }
     }
 
@@ -397,6 +446,76 @@ namespace SnipOcr {
     }
 }
 '@
+
+# ------------------------------------------------------------------ install --
+
+# SnipOCR.exe is a tiny windowless launcher for this script. It exists so that
+# Task Manager's startup list shows "SnipOCR" with the app icon, rather than
+# "Windows Based Script Host" for the .vbs launcher.
+$LauncherSource = @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text;
+
+[assembly: AssemblyTitle("SnipOCR")]
+[assembly: AssemblyProduct("SnipOCR")]
+[assembly: AssemblyDescription("Select a screen region and copy its text (offline OCR)")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+
+static class Launcher {
+    static void Main(string[] args) {
+        string dir = AppDomain.CurrentDomain.BaseDirectory;
+        var cmd = new StringBuilder("-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"")
+            .Append(Path.Combine(dir, "SnipOCR.ps1")).Append('"');
+        foreach (string a in args) cmd.Append(" \"").Append(a.Replace("\"", "\\\"")).Append('"');
+        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), cmd.ToString());
+        psi.UseShellExecute = false;
+        psi.CreateNoWindow = true;
+        psi.WorkingDirectory = dir;
+        Process.Start(psi);
+    }
+}
+'@
+
+function Build-Launcher {
+    $ico = Join-Path $PSScriptRoot "$AppName.ico"
+    $exe = Join-Path $PSScriptRoot "$AppName.exe"
+    [SnipOcr.Native]::WriteIco($ico, [int[]](16, 20, 24, 32, 40, 48, 64, 256))
+    $csc = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
+    $src = Join-Path ([IO.Path]::GetTempPath()) "$AppName-launcher.cs"
+    try {
+        Set-Content $src $LauncherSource -Encoding UTF8
+        $out = & $csc /nologo /target:winexe /optimize+ "/out:$exe" "/win32icon:$ico" $src 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "Could not build $AppName.exe: $out" }
+    }
+    finally { Remove-Item $src -ErrorAction SilentlyContinue }
+    $exe
+}
+
+if ($Install) {
+    $exe = Build-Launcher
+    Write-Host "Built $exe"
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($path in Get-ShortcutPaths) {
+        $lnk = $shell.CreateShortcut($path)
+        $lnk.TargetPath = $exe
+        $lnk.Arguments = "-Hotkey `"$Hotkey`""
+        $lnk.WorkingDirectory = $PSScriptRoot
+        $lnk.IconLocation = "$exe,0"
+        $lnk.Description = 'Select a screen region and copy its text (offline OCR)'
+        $lnk.Save()
+        Write-Host "Created $path"
+    }
+    # Windows remembers if a startup entry was switched off, even after the shortcut is replaced.
+    $approved = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder' -Name "$AppName.lnk" -ErrorAction SilentlyContinue
+    if ($approved -and $approved."$AppName.lnk"[0] -ne 2) {
+        Write-Warning "Start with Windows is switched off. Turn it on in Task Manager > Startup apps > $AppName (right-click > Enable)."
+    }
+    return
+}
 
 # ------------------------------------------------------------------- the app --
 

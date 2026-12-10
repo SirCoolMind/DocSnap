@@ -13,6 +13,8 @@ A Snipping Tool–style app for text: press a hotkey, drag a box, and the text i
 
 **Double-click `SnipOCR.vbs`.** It starts SnipOCR in the system tray with no console window. To quit, right-click the tray icon and choose **Exit**.
 
+`-Install` builds `SnipOCR.exe`, a tiny launcher with the app icon, using the C# compiler that comes with Windows. The Start Menu entry and the start-with-Windows shortcut use it, so Task Manager's **Startup apps** list shows **SnipOCR** and not "Windows Based Script Host". Once installed, you can also double-click `SnipOCR.exe` to start the app.
+
 You can also start it from a terminal, but then the terminal has to stay open:
 
 ```powershell
